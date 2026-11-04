@@ -26,6 +26,8 @@ describe("grounding: models cannot introduce their own numbers", () => {
   });
   it("ignores small counts and years", () => {
     expect(numbersInText("3 of 5 customers in 2026 renewed")).toEqual([]);
+    expect(numbersInText("renewing in the next 120 days")).toEqual([]);
+    expect(numbersInText("lost 120 customers")).toHaveLength(1);
   });
 });
 

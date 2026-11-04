@@ -148,7 +148,7 @@ export interface DecideInput {
 export interface ReflectInput {
   investigation: { id: string; title: string; subject: string; domain: string; detector: string | null; status: string; reopenCount: number };
   findings: { agent: string; kind: string; statement: string; review: string }[];
-  interventions: { title: string; status: string; outcomes: { verdict: string; actual: number | null; target: number | null }[] }[];
+  interventions: { title: string; status: string; tasksTotal: number; tasksDone: number; outcomes: { verdict: string; actual: number | null; target: number | null }[] }[];
 }
 export const ReflectOut = z.object({
   lessons: z.array(z.object({ scope: z.string(), lesson: z.string().min(10), adjustment: z.record(z.string(), z.unknown()).default({}) })).max(5),

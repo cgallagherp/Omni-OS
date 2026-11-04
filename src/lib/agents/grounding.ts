@@ -35,6 +35,8 @@ export function numbersInText(text: string): { raw: string; value: number; kind:
     else if (s === "bn") value *= 1_000_000_000;
     const kind = s === "%" ? "pct" : cur ? "money" : "plain";
     if (kind === "plain" && (Math.abs(value) <= 50 || (value >= 1900 && value <= 2100 && Number.isInteger(value)))) continue;
+    // durations ("120 days", "6 months") are windows, not figures
+    if (kind === "plain" && value <= 366 && /^\s*(days?|weeks?|months?|years?)\b/i.test(text.slice((m.index ?? 0) + raw.length))) continue;
     // ISO dates and similar are not quantities
     if (/^\d{4}-\d{2}/.test(text.slice(m.index ?? 0, (m.index ?? 0) + 7))) continue;
     out.push({ raw: raw.trim(), value, kind });

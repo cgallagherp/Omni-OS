@@ -63,7 +63,8 @@ export async function seed({ simulate = true, today }: { simulate?: boolean; tod
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  seed({ simulate: !process.argv.includes("--no-simulation") })
-    .then(() => { console.log(`seeded. Demo sign-in: ceo@infoshare.example / ${DEMO_PASSWORD}`); return closePools(); })
+  const simulate = !process.argv.includes("--no-simulation");
+  seed({ simulate })
+    .then(() => { console.log(simulate ? `seeded with simulated data. Demo sign-in: ceo@infoshare.example / ${DEMO_PASSWORD}` : "seeded company configuration (no simulated data, no demo users). Next: npm run setup:admin"); return closePools(); })
     .catch(async (e) => { console.error(e); await closePools(); process.exit(1); });
 }

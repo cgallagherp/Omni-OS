@@ -34,7 +34,7 @@ const MAX_REOPENS = 2;
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000);
 
 async function event(c: StepContext, type: string, summary: string, data: unknown = {}, investigationId = c.run.investigation_id, agent = c.run.agent) {
-  await q(c.db, "insert into events(investigation_id, run_id, agent, type, summary, data) values ($1,$2,$3,$4,$5,$6)", [investigationId, c.run.id, agent, type, summary, data]);
+  await q(c.db, "insert into events(at, investigation_id, run_id, agent, type, summary, data) values ($1,$2,$3,$4,$5,$6,$7)", [c.now, investigationId, c.run.id, agent, type, summary, data]);
 }
 
 async function agentRow(c: StepContext, key: string) {
@@ -509,11 +509,12 @@ const learn: Step = async (c) => {
     "select id, title, subject, domain, status, reopen_count, baseline from investigations where id = $1", [invId]);
   if (!inv) return;
   const findings = await q<{ agent: string; kind: string; statement: string; review: string }>(c.db, "select agent, kind, statement, review from findings where investigation_id = $1", [invId]);
-  const ivs = await q<{ id: string; title: string; status: string }>(c.db, "select id, title, status from interventions where investigation_id = $1", [invId]);
+  const ivs = await q<{ id: string; title: string; status: string; tasks_total: number; tasks_done: number }>(c.db,
+    "select v.id, v.title, v.status, (select count(*)::int from tasks t where t.intervention_id = v.id) tasks_total, (select count(*)::int from tasks t where t.intervention_id = v.id and t.status = 'done') tasks_done from interventions v where investigation_id = $1", [invId]);
   const outcomes = await q<{ intervention_id: string; verdict: string; actual: number | null; target: number | null }>(c.db, "select intervention_id, verdict, actual, target from outcomes o join interventions v on v.id = o.intervention_id where v.investigation_id = $1 order by measured_at", [invId]);
   const { out: rawReflect, usage } = await c.reasoner.reflect({
     investigation: { id: inv.id, title: inv.title, subject: inv.subject, domain: inv.domain, detector: String(inv.baseline.detector ?? "") || null, status: inv.status, reopenCount: inv.reopen_count },
-    findings, interventions: ivs.map((v) => ({ title: v.title, status: v.status, outcomes: outcomes.filter((o) => o.intervention_id === v.id) })),
+    findings, interventions: ivs.map((v) => ({ title: v.title, status: v.status, tasksTotal: v.tasks_total, tasksDone: v.tasks_done, outcomes: outcomes.filter((o) => o.intervention_id === v.id) })),
   });
   await recordUsage(c, "principal", usage);
   const out = ReflectOut.parse(rawReflect);

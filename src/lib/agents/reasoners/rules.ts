@@ -473,10 +473,12 @@ export class RulesReasoner implements Reasoner {
       if (!last) continue;
       lessons.push({
         scope: i.investigation.detector ?? i.investigation.domain,
-        lesson: iv.status === "succeeded"
-          ? `"${iv.title}" achieved its expected outcome; reuse it for ${i.investigation.domain} cases like this.`
+        lesson: iv.status === "succeeded" && iv.tasksTotal > 0 && iv.tasksDone === 0
+          ? `"${iv.title}": the expected outcome was met although none of its ${iv.tasksTotal} tasks were done, so this is not evidence the intervention works; the expectation may have been too weak.`
+          : iv.status === "succeeded"
+          ? `"${iv.title}" achieved its expected outcome${iv.tasksTotal ? ` with ${iv.tasksDone}/${iv.tasksTotal} tasks done` : ""}; reuse it for ${i.investigation.domain} cases like this.`
           : `"${iv.title}" did not achieve its expected outcome (${last.verdict.replace("_", " ")}); try a different lever or escalate earlier.`,
-        adjustment: { intervention: iv.title, effective: iv.status === "succeeded" },
+        adjustment: { intervention: iv.title, effective: iv.status === "succeeded" && (iv.tasksTotal === 0 || iv.tasksDone > 0) },
       });
     }
     const rejected = i.findings.filter((f) => f.review === "rejected").length;
