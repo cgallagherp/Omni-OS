@@ -81,13 +81,15 @@ export async function seedCompany(db: pg.ClientBase, c: CompanyConfig, today = n
   const metricId = new Map<string, string>();
   for (const [i, k] of c.kpis.entries()) {
     const r = await db.query(
-      `insert into metrics(key, name, description, category, unit, decimals, frequency, direction, target_value, tolerance_pct, owner_id, is_key, in_weekly_scorecard, source, calc, domain, sort_order)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'calculated',$14,$15,$16)
+      `insert into metrics(key, name, description, category, unit, decimals, frequency, direction, target_value, tolerance_pct, owner_id, is_key, in_weekly_scorecard, source, calc, domain, sort_order, comparable_key, aggregation)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'calculated',$14,$15,$16,$17,$18)
        on conflict (key) do update set name=excluded.name, description=excluded.description, target_value=excluded.target_value, tolerance_pct=excluded.tolerance_pct,
-         owner_id=excluded.owner_id, in_weekly_scorecard=excluded.in_weekly_scorecard, calc=excluded.calc, domain=excluded.domain
+         owner_id=excluded.owner_id, in_weekly_scorecard=excluded.in_weekly_scorecard, calc=excluded.calc, domain=excluded.domain,
+         comparable_key=excluded.comparable_key, aggregation=excluded.aggregation
        returning id`,
       [k.key, k.name, k.definition, CATEGORY[k.domain] ?? "operational", UNIT[k.unit], k.unit === "pct" ? 1 : k.unit === "ratio" ? 2 : 0, k.frequency,
-       k.direction === "higher" ? "higher_is_better" : "lower_is_better", k.target, k.tolerancePct, pid(k.owner), ["arr", "nrr", "grr", "opex_vs_budget"].includes(k.key), k.onScorecard, k.calc, k.domain, i]);
+       k.direction === "higher" ? "higher_is_better" : "lower_is_better", k.target, k.tolerancePct, pid(k.owner), ["arr", "nrr", "grr", "opex_vs_budget", "revenue", "ebitda"].includes(k.key), k.onScorecard, k.calc, k.domain, i,
+       k.comparable ?? null, k.comparable ? "flow" : "stock"]);
     metricId.set(k.key, r.rows[0].id);
   }
 

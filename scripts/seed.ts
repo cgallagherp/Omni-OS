@@ -59,7 +59,7 @@ export async function seed({ simulate = true, today }: { simulate?: boolean; tod
   const day = today ?? new Date().toISOString().slice(0, 10);
   const b = await loadBusiness(pool("agent"), day);
   await refreshKpis(pool("agent"), day, b);
-  await backfillKpiHistory(pool("agent"), b, 6);
+  await backfillKpiHistory(pool("agent"), b, 13);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

@@ -85,6 +85,8 @@ export const CompanyConfig = z.object({
     key: z.string(), name: z.string(), domain: z.enum(DOMAINS), unit: z.enum(["gbp", "pct", "count", "ratio", "days"]),
     direction: z.enum(["higher", "lower"]), calc: z.string(), frequency: z.enum(["weekly", "monthly"]).default("monthly"),
     target: z.number().nullable(), tolerancePct: z.number().default(5), owner: z.string(), onScorecard: z.boolean().default(true),
+    /** "revenue" / "ebitda": the monthly P&L measure behind the Blueprint's year-to-date tiles. */
+    comparable: z.enum(["revenue", "ebitda"]).optional(),
     definition: z.string(),
   })),
   agents: z.array(z.object({

@@ -4,6 +4,7 @@
 import type { Queryable } from "../db";
 import { q } from "../db";
 import type { ArrRow, CustomerAttrs } from "../metrics/revenue";
+import type { FinanceRow } from "../metrics/finance";
 import type { BudgetRow, DealRow, IntegrationItemRow, LedgerRow, MilestoneRow, TicketRow, UsageRow, DependencyRow } from "../metrics/operating";
 
 export interface Thresholds {
@@ -25,6 +26,8 @@ export interface Business {
   tickets: TicketRow[];
   ledger: LedgerRow[];
   budgets: BudgetRow[];
+  /** recognised revenue by month (actual and budget) from the finance system */
+  finance: FinanceRow[];
   headcount: { month: string; department: string; fte: number; employment_cost_pence: number; open_roles: number }[];
   deals: DealRow[];
   plan: { id: string; key: string | null; kind: string; parent_id: string | null; title: string; owner_id: string | null; kpi_key: string | null; due_date: string | null; status: string }[];
@@ -42,7 +45,7 @@ const ts = (v: unknown) => (v instanceof Date ? v.toISOString() : (v as string |
 
 export async function loadBusiness(db: Queryable, today: string): Promise<Business> {
   const [company] = await q<Business["company"]>(db, "select name, currency, business_model, reporting from companies");
-  const [customers, products, people, arr, usage, tickets, ledger, budgets, headcount, deals, plan, milestones, deps, acquisitions, items, synergies, maTargets, maStrategy] = await Promise.all([
+  const [customers, products, people, arr, usage, tickets, ledger, budgets, finance, headcount, deals, plan, milestones, deps, acquisitions, items, synergies, maTargets, maStrategy] = await Promise.all([
     q<Business["customers"][number]>(db, "select id, name, segment, region, renewal_date, account_owner_id, csm_id, synthetic from customers order by id"),
     q<Business["products"][number]>(db, "select key, name, family from products order by key"),
     q<Business["people"][number]>(db, "select id, full_name as name, title, email, department, is_leadership as is_management from crew_members where active and not is_open_seat order by full_name"),
@@ -51,6 +54,7 @@ export async function loadBusiness(db: Queryable, today: string): Promise<Busine
     q<TicketRow>(db, "select id, customer_id, opened_at, closed_at, priority, csat, escalated from support_tickets where opened_at > $1::date - 400", [today]),
     q<LedgerRow>(db, "select month, cost_centre, category, supplier, amount_pence, description from cost_ledger"),
     q<BudgetRow>(db, "select month, cost_centre, category, amount_pence from budgets"),
+    q<FinanceRow>(db, "select month, line, scenario, amount_pence from finance_monthly"),
     q<Business["headcount"][number]>(db, "select month, department, fte, employment_cost_pence, open_roles from headcount_monthly"),
     q<DealRow>(db, "select id, customer_id, name, kind, stage, amount_pence, close_date, owner_id, last_activity_at, closed, won from deals"),
     q<Business["plan"][number]>(db, `select * from (
@@ -80,7 +84,7 @@ export async function loadBusiness(db: Queryable, today: string): Promise<Busine
     usage: usage.filter((u) => u.month <= lastMonth),
     tickets: tickets.filter((t) => t.opened_at.slice(0, 10) <= today),
     ledger: ledger.filter((l) => l.month <= lastMonth),
-    budgets, headcount: headcount.filter((h) => h.month <= lastMonth), deals, plan, milestones, deps, acquisitions,
+    budgets, finance: finance.filter((f) => f.scenario === "budget" || f.month <= lastMonth), headcount: headcount.filter((h) => h.month <= lastMonth), deals, plan, milestones, deps, acquisitions,
     integrationItems: items, synergies, maTargets, maStrategy: maStrategy[0] ?? null,
     synthetic: customers.some((c) => c.synthetic),
   };

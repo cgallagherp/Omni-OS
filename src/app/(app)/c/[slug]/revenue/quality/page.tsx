@@ -61,7 +61,7 @@ export default async function RevenueQuality({ params }: { params: Promise<{ slu
           </table>
         </div>
       </Card>
-      <p className="text-xs text-muted-foreground">ARR is contractual and annualised; it is not recognised revenue, and the governed data here holds no recognised-revenue series to reconcile it against.</p>
+      <p className="text-xs text-muted-foreground">ARR is contractual and annualised; it is not recognised revenue. Recognised revenue comes separately from the finance system and is never derived from ARR here.</p>
     </div>
   );
 }

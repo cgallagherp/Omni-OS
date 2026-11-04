@@ -544,6 +544,34 @@
   ],
   "kpis": [
     {
+      "key": "revenue",
+      "name": "Revenue (month)",
+      "domain": "revenue",
+      "unit": "gbp",
+      "direction": "higher",
+      "calc": "finance.revenue_month",
+      "target": null,
+      "tolerancePct": 3,
+      "owner": "cfo",
+      "onScorecard": false,
+      "comparable": "revenue",
+      "definition": "Recognised revenue for the month from the finance system: recurring subscription revenue plus services. Target is the month's budget. Not derived from ARR."
+    },
+    {
+      "key": "ebitda",
+      "name": "EBITDA (month)",
+      "domain": "cost",
+      "unit": "gbp",
+      "direction": "higher",
+      "calc": "finance.ebitda_month",
+      "target": null,
+      "tolerancePct": 10,
+      "owner": "cfo",
+      "onScorecard": false,
+      "comparable": "ebitda",
+      "definition": "Recognised revenue less operating costs in the cost ledger for the month. Target is budgeted revenue less budgeted costs. Ties to Cost Intelligence."
+    },
+    {
       "key": "arr",
       "name": "ARR",
       "domain": "revenue",

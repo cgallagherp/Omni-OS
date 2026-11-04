@@ -67,7 +67,7 @@ export default async function Bridges({ params, searchParams }: { params: Promis
                 <dt className="text-muted-foreground">Difference</dt><dd>{fmt(br.difference, "pence", { precise: true })}</dd>
               </dl>
               <p className={cn("flex items-center gap-1.5 font-medium", br.reconciles ? "text-[var(--status-on-ink)]" : "text-[var(--status-off-ink)]")}>{br.reconciles ? <CheckCircle2 className="size-4" /> : <XCircle className="size-4" />}{br.reconciles ? "Steps reconcile exactly" : "Does not reconcile"}</p>
-              <p className="text-xs text-muted-foreground">No EBITDA or gross-profit bridge: the governed data holds ARR, not recognised revenue, and ARR is not substituted for revenue. No price, volume or mix estimates are made.</p>
+              <p className="text-xs text-muted-foreground">Monthly EBITDA (recognised revenue from the finance system less these operating costs, against budget) is a KPI on the Blueprint and KPIs pages. No gross-profit bridge, and no price, volume or mix estimates are made.</p>
             </CardContent>
           </Card>
         </div>

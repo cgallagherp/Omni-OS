@@ -65,6 +65,12 @@ export async function advanceMonth(sync: pg.ClientBase, owner: pg.ClientBase, mo
     await sync.query("insert into cost_ledger(month, cost_centre, category, supplier, amount_pence, description) values ($1,$2,$3,$4,$5,$6)",
       [month, l.cost_centre, l.category, l.supplier, l.amount_pence, l.description]);
   }
+  // Finance: recurring revenue is recognised from this month's billing ARR; services continue at the
+  // prior month's level. Budgets already exist for the year.
+  const arrNow = (await sync.query("select coalesce(sum(arr_pence),0)::bigint t from arr_monthly where month = $1", [month])).rows[0].t;
+  await sync.query("insert into finance_monthly(month, line, scenario, amount_pence) values ($1,'recurring_revenue','actual',$2) on conflict do nothing", [month, Math.round(Number(arrNow) / 12 / 100) * 100]);
+  await sync.query(`insert into finance_monthly(month, line, scenario, amount_pence) select $1, line, 'actual', amount_pence from finance_monthly
+    where month = $2 and line = 'services_revenue' and scenario = 'actual' on conflict do nothing`, [month, prev]);
   await sync.query("insert into headcount_monthly(month, department, fte, employment_cost_pence, open_roles) select $1, department, fte, employment_cost_pence, open_roles from headcount_monthly where month = $2 on conflict do nothing", [month, prev]);
 
   // Commercial: re-engaged deals get activity; a cross-sell campaign creates pipeline.

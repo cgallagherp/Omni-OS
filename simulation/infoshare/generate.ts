@@ -240,6 +240,32 @@ export function buildCosts(through: string) {
   return { ledger, budgets, headcount };
 }
 
+// Simulated finance system: recognised revenue by month. Recurring revenue is recognised from
+// billing (ARR ÷ 12 for the month); services (implementation, data-matching projects, consultancy)
+// are lumpy with a March public-sector year-end peak. Each fiscal year's budget (April start) is
+// based on ARR in its first month (so it includes acquisitions completed by then) with planned
+// growth of 0.55% a month. All values are synthetic.
+const SERVICES_SEASON: Record<string, number> = { "03": 1.25, "06": 1.08, "08": 0.86, "09": 1.05, "12": 0.9 };
+export function buildFinance(arr: { month: string; arr_pence: number }[], through: string, budgetThrough = through) {
+  const arrOf = new Map<string, number>();
+  for (const r of arr) arrOf.set(r.month, (arrOf.get(r.month) ?? 0) + r.arr_pence);
+  const rows: { month: string; line: "recurring_revenue" | "services_revenue"; scenario: "actual" | "budget"; amount_pence: number }[] = [];
+  const r = rng(7171);
+  for (const m of monthsBetween("2025-10-01", budgetThrough)) {
+    const season = SERVICES_SEASON[m.slice(5, 7)] ?? 1;
+    const fyStartYear = Number(m.slice(5, 7)) >= 4 ? Number(m.slice(0, 4)) : Number(m.slice(0, 4)) - 1;
+    const baseArr = arrOf.get(`${fyStartYear}-04-01`) ?? 0;
+    const monthsIn = monthsBetween(`${fyStartYear}-04-01`, m).length - 1;
+    rows.push({ month: m, line: "recurring_revenue", scenario: "budget", amount_pence: Math.round((baseArr * (1 + 0.0055 * monthsIn)) / 12 / 100) * 100 });
+    rows.push({ month: m, line: "services_revenue", scenario: "budget", amount_pence: Math.round(470_000 * season) * 100 });
+    if (m > through) continue;
+    const a = arrOf.get(m);
+    if (a !== undefined) rows.push({ month: m, line: "recurring_revenue", scenario: "actual", amount_pence: Math.round(a / 12 / 100) * 100 });
+    rows.push({ month: m, line: "services_revenue", scenario: "actual", amount_pence: Math.round(455_000 * season * (0.92 + r() * 0.14)) * 100 });
+  }
+  return rows;
+}
+
 export function buildDeals(custs: Cust[], today: string) {
   const r = rng(9090);
   const deals: { id: string; customer_id: string | null; name: string; kind: string; stage: string; amount_pence: number; close_date: string; owner: string; last_activity_at: string; created_at: string; closed: boolean; won: boolean | null }[] = [];
@@ -321,10 +347,12 @@ export async function loadSimulation(db: pg.ClientBase, personId: Map<string, st
   const future = buildCosts(addMonths(through, 3)).budgets.filter((b) => b.month > through);
   await bulk(db, "budgets", ["month", "cost_centre", "category", "amount_pence"], future.map((b) => [b.month, b.cost_centre, b.category, b.amount_pence]));
   await bulk(db, "headcount_monthly", ["month", "department", "fte", "employment_cost_pence", "open_roles"], headcount.map((h) => [h.month, h.department, h.fte, h.employment_cost_pence, h.open_roles]));
+  const finance = buildFinance(arr, through, addMonths(through, 3));
+  await bulk(db, "finance_monthly", ["month", "line", "scenario", "amount_pence"], finance.map((f) => [f.month, f.line, f.scenario, f.amount_pence]));
   const deals = buildDeals(custs, today);
   await bulk(db, "deals", ["id", "customer_id", "name", "kind", "stage", "amount_pence", "close_date", "owner_id", "last_activity_at", "created_at", "closed", "won"],
     deals.map((d) => [d.id, d.customer_id, d.name, d.kind, d.stage, d.amount_pence, d.close_date, pid(d.owner), d.last_activity_at, d.created_at, d.closed, d.won]));
-  await db.query("update sync_runs set status='done', finished_at=now(), rows_loaded=$2 where id=$1", [sync.rows[0].id, arr.length + usage.length + tickets.length + ledger.length]);
+  await db.query("update sync_runs set status='done', finished_at=now(), rows_loaded=$2 where id=$1", [sync.rows[0].id, arr.length + usage.length + tickets.length + ledger.length + finance.length]);
   for (const s of ["finance", "hubspot_crm", "hubspot_service", "pendo", "warehouse"]) await db.query("update data_sources set last_sync_at = now(), status = 'simulated' where key = $1", [s]);
   return { customers: custs };
 }

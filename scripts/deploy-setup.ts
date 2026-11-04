@@ -10,6 +10,47 @@ import crypto from "node:crypto";
 import { closePools, one, pool, q } from "../src/lib/db";
 import { hashPassword } from "../src/lib/auth/password";
 import { migrate } from "./migrate";
+import { loadConfig } from "../src/lib/config/seed";
+import { buildFinance } from "../simulation/infoshare/generate";
+import { addMonths } from "../src/lib/metrics/revenue";
+import { loadBusiness } from "../src/lib/data/business";
+import { backfillKpiHistory, refreshKpis } from "../src/lib/metrics/kpis";
+
+/**
+ * Brings an existing DEMONSTRATION instance up to date with simulated data added since it was
+ * created (currently: the monthly P&L behind the Revenue and EBITDA KPIs). Adds only what is
+ * missing; never touches anything people have entered.
+ */
+async function upgradeDemo() {
+  const owner = pool("owner");
+  const demo = await one<{ is_demo: boolean }>(owner, "select is_demo from os.companies limit 1");
+  if (!demo?.is_demo) return;
+  const config = loadConfig();
+  for (const [i, k] of config.kpis.entries()) {
+    if (!k.comparable || (await one(owner, "select 1 from os.metrics where key = $1", [k.key]))) continue;
+    const person = config.people.find((p) => p.key === k.owner);
+    const ownerId = (await one<{ id: string }>(owner, "select id from os.crew_members where title = $1 order by sort_order limit 1", [person?.title ?? ""]))?.id ?? null;
+    await q(owner, `insert into os.metrics(key, name, description, category, unit, decimals, frequency, direction, target_value, tolerance_pct, owner_id, is_key,
+        in_weekly_scorecard, source, calc, domain, sort_order, comparable_key, aggregation)
+      values ($1,$2,$3,'financial','currency',0,'monthly',$4,null,$5,$6,true,$7,'calculated',$8,$9,$10,$11,'flow')`,
+      [k.key, k.name, k.definition ?? null, k.direction === "higher" ? "higher_is_better" : "lower_is_better", k.tolerancePct, ownerId, k.onScorecard, k.calc, k.domain, i, k.comparable]);
+    console.log(`[setup] added KPI ${k.name}`);
+  }
+  if (await one(owner, "select 1 from os.finance_monthly limit 1")) return;
+  const arr = await q<{ month: string; arr_pence: number }>(owner, "select month::text as month, sum(arr_pence)::bigint as arr_pence from os.arr_monthly group by 1");
+  if (!arr.length) return;
+  const through = arr.map((r) => r.month).sort().at(-1)!;
+  const rows = buildFinance(arr.map((r) => ({ month: r.month, arr_pence: Number(r.arr_pence) })), through, addMonths(through, 3));
+  const sync = pool("sync");
+  for (const f of rows) {
+    await q(sync, "insert into finance_monthly(month, line, scenario, amount_pence) values ($1,$2,$3,$4) on conflict do nothing", [f.month, f.line, f.scenario, f.amount_pence]);
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const b = await loadBusiness(pool("agent"), today);
+  await refreshKpis(pool("agent"), today, b);
+  await backfillKpiHistory(pool("agent"), b, 13);
+  console.log(`[setup] loaded ${rows.length} simulated finance rows (revenue and EBITDA)`);
+}
 
 async function main() {
   await migrate();
@@ -60,6 +101,7 @@ async function main() {
       console.log(`[setup] CEO account added: ${email}`);
     }
   }
+  await upgradeDemo();
   console.log(`[setup] ${company.name}: migrations up to date`);
 }
 
