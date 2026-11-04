@@ -12,8 +12,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { next } = await searchParams;
   const company = await getCompany();
   const b = await one<{ primary_color: string | null }>(pool("app"), "select primary_color from company_branding");
-  // Demonstration accounts are offered only while the instance runs on simulated data.
-  const personas = company?.is_demo
+  // Demonstration accounts (shared password) are offered only on simulated data AND only in local
+  // development or when explicitly enabled. Never on a deployment others can reach.
+  const demoLogins = process.env.NODE_ENV !== "production" || process.env.OS_DEMO_LOGINS === "true";
+  const personas = company?.is_demo && demoLogins
     ? (await q<{ email: string; name: string; role: string }>(pool("app"), "select email, name, role from users where active and email like '%@infoshare.example' order by role = 'ceo' desc, name"))
         .map((u) => ({ group: company.name, email: u.email, name: u.name, role: u.role.replace("_", " ") }))
     : [];

@@ -9,6 +9,7 @@ import {
   TrendingUp,
   Receipt,
   Inbox,
+  KeyRound,
   ShieldCheck,
   CalendarClock,
   CalendarDays,
@@ -206,6 +207,13 @@ function SidebarBody({ viewer, onNavigate }: { viewer: ShellViewer; onNavigate?:
           <DropdownMenuContent align="start" side="top" className="w-56">
             <DropdownMenuLabel className="truncate">{viewer.email}</DropdownMenuLabel>
             <DropdownMenuSeparator />
+            {base && (
+              <DropdownMenuItem asChild>
+                <Link href={`${base}/account`} onClick={onNavigate}>
+                  <KeyRound /> Change password
+                </Link>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onSelect={() => signOut()}>
               <LogOut /> Sign out
             </DropdownMenuItem>

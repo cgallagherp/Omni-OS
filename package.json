@@ -14,6 +14,7 @@
     "db:reset": "tsx scripts/migrate.ts --reset && tsx scripts/seed.ts",
     "db:types": "tsx scripts/gen-types.ts",
     "setup:admin": "tsx scripts/create-admin.ts",
+    "deploy:setup": "tsx scripts/deploy-setup.ts",
     "runtime": "tsx scripts/runtime.ts",
     "runtime:tick": "tsx scripts/runtime.ts --once",
     "scenarios": "tsx scripts/scenarios.ts",

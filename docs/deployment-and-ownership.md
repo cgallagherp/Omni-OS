@@ -7,6 +7,8 @@
 * External dependencies are the company's own: its Postgres, its hosting, its Anthropic API key (if Claude reasoning is enabled), and its own credentials for HubSpot, Pendo, finance systems and Microsoft 365.
 * After an Omni exit nothing changes operationally. The company owns the repository and can continue developing it.
 
+For a hosted demonstration instance on simulated data, see `docs/deploy-railway.md`.
+
 ## Steps (reference)
 1. Create a repository the company owns (ideally in Infoshare+'s GitHub organisation) and push this history to it.
 2. Provision Postgres 16+ and two process hosts (web, runtime) — or use `docker-compose.yml` on one VM.
