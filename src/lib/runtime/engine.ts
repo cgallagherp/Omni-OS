@@ -116,13 +116,13 @@ export class Runtime {
     const sigs = await q<{ id: number; source: string; kind: string; ref: string | null; data: Record<string, unknown> }>(this.db,
       "select id, source, kind, ref, data from signals where processed_at is null order by id limit 500");
     let enqueued = 0;
-    const governed = ["arr_monthly", "support_tickets", "usage_monthly", "cost_ledger", "deals", "headcount_monthly", "documents", "integration_items", "milestones", "integration_playbooks"];
+    const governed = ["arr_monthly", "support_tickets", "usage_monthly", "cost_ledger", "deals", "headcount_monthly", "documents", "integration_items", "priority_milestones", "integration_playbooks"];
     let wantMonitor = false;
     const touched = new Set<string>();
     for (const s of sigs) {
       if (governed.includes(s.source) || s.source === "manual") wantMonitor = true;
-      if (s.source === "actions" && s.kind === "decided" && s.ref) {
-        const a = await one<{ investigation_id: string | null }>(this.db, "select investigation_id from actions where id = $1", [s.ref]);
+      if (s.source === "agent_actions" && s.kind === "decided" && s.ref) {
+        const a = await one<{ investigation_id: string | null }>(this.db, "select investigation_id from agent_actions where id = $1", [s.ref]);
         if (a?.investigation_id) touched.add(`act:${a.investigation_id}`);
       }
       if (s.source === "investigations" && s.kind === "dismissed" && s.data.detector) {
@@ -133,7 +133,7 @@ export class Runtime {
         if (await this.enqueue("monitor", "principal", { dedupe: "monitor", state: { manual: s.data } })) enqueued++;
       }
       // people updating a task or replying to an agent wake the investigation it belongs to
-      if ((s.source === "tasks" || s.source === "messages") && s.kind === "update" && s.ref) {
+      if ((s.source === "actions" || s.source === "messages") && s.kind === "update" && s.ref) {
         const t = await one<{ investigation_id: string | null }>(this.db, `select investigation_id from ${s.source} where id = $1`, [s.ref]);
         if (t?.investigation_id) touched.add(`verify:${t.investigation_id}`);
       }

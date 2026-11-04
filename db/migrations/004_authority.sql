@@ -1,4 +1,4 @@
--- Authority gateway. Every consequential agent action is a row in `actions`, created only by
+-- Authority gateway. Every consequential agent action is a row in `agent_actions`, created only by
 -- request_action(), which decides — in the database — whether it may run automatically, needs a
 -- management approval, or is not permitted. Side effects are created only by effect_*()
 -- functions, which read the authorised payload themselves, so what runs is exactly what was
@@ -39,11 +39,11 @@ create function request_action(
   p_agent text, p_chain text[], p_category text, p_summary text, p_payload jsonb,
   p_rationale text, p_evidence uuid[] default '{}', p_investigation uuid default null,
   p_intervention uuid default null
-) returns actions language plpgsql security definer set search_path = os, public as $$
+) returns agent_actions language plpgsql security definer set search_path = os, public as $$
 declare
   mode text;
   st text;
-  r actions;
+  r agent_actions;
   lim int;
   today_count int;
 begin
@@ -59,13 +59,13 @@ begin
     select (limits->>'maxPerDay')::int into lim from authority_policies
       where agent_key in (p_agent, '*') and category = p_category order by (agent_key = '*') limit 1;
     if lim is not null then
-      select count(*) into today_count from actions
+      select count(*) into today_count from agent_actions
         where agent = p_agent and category = p_category and mode_applied = 'auto' and created_at > now() - interval '1 day';
       if today_count >= lim then mode := 'approval'; end if;
     end if;
   end if;
   st := case mode when 'auto' then 'authorised' when 'approval' then 'awaiting_approval' else 'blocked' end;
-  insert into actions(investigation_id, intervention_id, agent, chain, category, summary, payload, payload_hash,
+  insert into agent_actions(investigation_id, intervention_id, agent, chain, category, summary, payload, payload_hash,
                       rationale, evidence_ids, mode_applied, status)
   values (p_investigation, p_intervention, p_agent, p_chain, p_category, p_summary, p_payload, payload_digest(p_payload),
           p_rationale, coalesce(p_evidence, '{}'), mode, st)
@@ -80,14 +80,14 @@ end $$;
 -- Management decision. Only a configured approver role may decide; the decision applies to the
 -- exact payload shown (hash must match).
 create function decide_action(p_action uuid, p_user uuid, p_decision text, p_note text, p_hash text)
-returns actions language plpgsql security definer set search_path = os, public as $$
+returns agent_actions language plpgsql security definer set search_path = os, public as $$
 declare
-  r actions;
+  r agent_actions;
   u users;
   roles_ok text[];
 begin
   if p_decision not in ('approved','rejected') then raise exception 'decision must be approved or rejected'; end if;
-  select * into r from actions where id = p_action for update;
+  select * into r from agent_actions where id = p_action for update;
   if r.id is null then raise exception 'unknown action'; end if;
   if r.status <> 'awaiting_approval' then raise exception 'action is %, not awaiting approval', r.status; end if;
   if r.payload_hash <> p_hash then raise exception 'the proposal changed since it was shown; refresh and review again'; end if;
@@ -100,45 +100,45 @@ begin
   if p_decision = 'rejected' and (p_note is null or length(trim(p_note)) = 0) then
     raise exception 'a reason is required to reject';
   end if;
-  update actions set status = p_decision, decided_by = u.id, decided_role = u.role, decided_at = now(), decision_note = p_note
+  update agent_actions set status = p_decision, decided_by = u.id, decided_role = u.role, decided_at = now(), decision_note = p_note
     where id = p_action returning * into r;
   insert into events(investigation_id, agent, type, summary, data)
   values (r.investigation_id, null, 'approval', format('%s %s %s: %s', u.name, p_decision, r.category, r.summary),
           jsonb_build_object('action_id', r.id, 'user_id', u.id, 'role', u.role, 'note', p_note));
-  insert into signals(source, kind, ref) values ('actions', 'decided', r.id::text);
+  insert into signals(source, kind, ref) values ('agent_actions', 'decided', r.id::text);
   return r;
 end $$;
 
 -- Start executing an authorised or approved action. Authority is re-checked at execution time:
 -- an automatic action whose policy has since been tightened goes back for approval; an approval
 -- whose approver no longer holds an approving role becomes stale.
-create function begin_action(p_action uuid, p_agent text) returns actions
+create function begin_action(p_action uuid, p_agent text) returns agent_actions
 language plpgsql security definer set search_path = os, public as $$
 declare
-  r actions;
+  r agent_actions;
   mode text;
   approver_ok boolean;
 begin
-  select * into r from actions where id = p_action for update;
+  select * into r from agent_actions where id = p_action for update;
   if r.id is null then raise exception 'unknown action'; end if;
   if r.agent <> p_agent then raise exception 'authority: % cannot execute an action requested by %', p_agent, r.agent; end if;
   if r.payload_hash <> payload_digest(r.payload) then raise exception 'authority: payload integrity check failed'; end if;
   mode := effective_mode(r.chain, r.category);
   if r.status = 'authorised' then
     if mode <> 'auto' then
-      update actions set status = case when mode = 'approval' then 'awaiting_approval' else 'blocked' end, mode_applied = mode
+      update agent_actions set status = case when mode = 'approval' then 'awaiting_approval' else 'blocked' end, mode_applied = mode
         where id = p_action returning * into r;
       return r;
     end if;
   elsif r.status = 'approved' then
     if mode = 'off' then
-      update actions set status = 'blocked', mode_applied = mode where id = p_action returning * into r;
+      update agent_actions set status = 'blocked', mode_applied = mode where id = p_action returning * into r;
       return r;
     end if;
     select exists(select 1 from users u join action_categories c on c.key = r.category
                   where u.id = r.decided_by and u.active and u.role = any(c.approver_roles)) into approver_ok;
     if not approver_ok then
-      update actions set status = 'stale', result = jsonb_build_object('reason', 'approver no longer authorised')
+      update agent_actions set status = 'stale', result = jsonb_build_object('reason', 'approver no longer authorised')
         where id = p_action returning * into r;
       return r;
     end if;
@@ -148,16 +148,16 @@ begin
   else
     raise exception 'action is % and cannot be executed', r.status;
   end if;
-  update actions set status = 'executing', attempts = attempts + 1 where id = p_action returning * into r;
+  update agent_actions set status = 'executing', attempts = attempts + 1 where id = p_action returning * into r;
   return r;
 end $$;
 
-create function complete_action(p_action uuid, p_agent text, p_status text, p_result jsonb) returns actions
+create function complete_action(p_action uuid, p_agent text, p_status text, p_result jsonb) returns agent_actions
 language plpgsql security definer set search_path = os, public as $$
-declare r actions;
+declare r agent_actions;
 begin
   if p_status not in ('executed','failed','stale') then raise exception 'invalid completion status'; end if;
-  update actions set status = p_status, result = p_result, executed_at = case when p_status = 'executed' then now() end
+  update agent_actions set status = p_status, result = p_result, executed_at = case when p_status = 'executed' then now() end
     where id = p_action and agent = p_agent and status = 'executing' returning * into r;
   if r.id is null then raise exception 'action is not executing'; end if;
   insert into events(investigation_id, agent, type, summary, data)
@@ -166,11 +166,11 @@ begin
   return r;
 end $$;
 
-create function require_executing(p_action uuid, p_categories text[]) returns actions
+create function require_executing(p_action uuid, p_categories text[]) returns agent_actions
 language plpgsql security definer set search_path = os, public as $$
-declare r actions;
+declare r agent_actions;
 begin
-  select * into r from actions where id = p_action;
+  select * into r from agent_actions where id = p_action;
   if r.id is null or r.status <> 'executing' then raise exception 'authority: action % is not executing', p_action; end if;
   if not (r.category = any(p_categories)) then
     raise exception 'authority: % actions cannot produce this effect', r.category;
@@ -181,12 +181,12 @@ end $$;
 -- ---- Effects -------------------------------------------------------------------------------
 create function effect_create_task(p_action uuid) returns uuid
 language plpgsql security definer set search_path = os, public as $$
-declare r actions; tid uuid;
+declare r agent_actions; tid uuid;
 begin
   r := require_executing(p_action, array['internal_task']);
-  select id into tid from tasks where action_id = p_action;   -- idempotent
+  select id into tid from actions where agent_action_id = p_action;   -- idempotent
   if tid is not null then return tid; end if;
-  insert into tasks(title, detail, owner_id, due_date, investigation_id, intervention_id, action_id, created_by_agent)
+  insert into actions(title, description, owner_id, due_date, investigation_id, intervention_id, agent_action_id, created_by_agent)
   values (r.payload->>'title', r.payload->>'detail', nullif(r.payload->>'owner_id','')::uuid,
           nullif(r.payload->>'due_date','')::date, r.investigation_id, r.intervention_id, r.id, r.agent)
   returning id into tid;
@@ -195,7 +195,7 @@ end $$;
 
 create function effect_internal_message(p_action uuid) returns uuid
 language plpgsql security definer set search_path = os, public as $$
-declare r actions; mid uuid;
+declare r agent_actions; mid uuid;
 begin
   r := require_executing(p_action, array['internal_message','escalation','management_report']);
   select id into mid from messages where action_id = p_action;
@@ -212,7 +212,7 @@ end $$;
 -- it is queued for an integration only if that integration has approved live-write access.
 create function effect_external_message(p_action uuid) returns uuid
 language plpgsql security definer set search_path = os, public as $$
-declare r actions; oid uuid; live boolean;
+declare r agent_actions; oid uuid; live boolean;
 begin
   r := require_executing(p_action, array['external_communication']);
   if r.decided_by is null then raise exception 'authority: external communication requires a recorded approval'; end if;
@@ -225,7 +225,7 @@ begin
           nullif(r.payload->>'owner_id','')::uuid)
   returning id into oid;
   -- the owner gets a task to send it themselves
-  insert into tasks(title, detail, owner_id, due_date, investigation_id, intervention_id, action_id, created_by_agent)
+  insert into actions(title, description, owner_id, due_date, investigation_id, intervention_id, agent_action_id, created_by_agent)
   values ('Send approved message: ' || coalesce(r.payload->>'subject', 'customer communication'),
           'Approved by management. Recipient: ' || (r.payload->>'recipient') || E'\n\n' || (r.payload->>'body'),
           nullif(r.payload->>'owner_id','')::uuid, current_date + 3, r.investigation_id, r.intervention_id, r.id, r.agent);
@@ -236,7 +236,7 @@ end $$;
 -- task is created internally and labelled as such; nothing pretends to write to HubSpot.
 create function effect_crm_task(p_action uuid) returns jsonb
 language plpgsql security definer set search_path = os, public as $$
-declare r actions; live boolean; tid uuid; oid uuid;
+declare r agent_actions; live boolean; tid uuid; oid uuid;
 begin
   r := require_executing(p_action, array['crm_internal_task']);
   select (mode = 'live_write') into live from data_sources where key = 'hubspot_crm';
@@ -249,9 +249,9 @@ begin
     end if;
     return jsonb_build_object('outbox_id', oid, 'mode', 'live_write');
   end if;
-  select id into tid from tasks where action_id = p_action;
+  select id into tid from actions where agent_action_id = p_action;
   if tid is null then
-    insert into tasks(title, detail, owner_id, due_date, investigation_id, intervention_id, action_id, created_by_agent)
+    insert into actions(title, description, owner_id, due_date, investigation_id, intervention_id, agent_action_id, created_by_agent)
     values (r.payload->>'title', coalesce(r.payload->>'detail','') || E'\n\n(CRM write access not approved: created as an Omni OS task.)',
             nullif(r.payload->>'owner_id','')::uuid, nullif(r.payload->>'due_date','')::date, r.investigation_id, r.intervention_id, r.id, r.agent)
     returning id into tid;
@@ -262,16 +262,16 @@ end $$;
 -- Changing an agreed commitment (milestone date/owner/status). Approval-only; preconditions re-checked.
 create function effect_change_milestone(p_action uuid) returns jsonb
 language plpgsql security definer set search_path = os, public as $$
-declare r actions; m milestones;
+declare r agent_actions; m priority_milestones;
 begin
   r := require_executing(p_action, array['record_change']);
   if r.decided_by is null then raise exception 'authority: record changes require a recorded approval'; end if;
-  select * into m from milestones where id = (r.payload->>'milestone_id')::uuid for update;
+  select * into m from priority_milestones where id = (r.payload->>'milestone_id')::uuid for update;
   if m.id is null then raise exception 'milestone not found'; end if;
   if r.payload ? 'expected_due_date' and m.due_date <> (r.payload->>'expected_due_date')::date then
     return jsonb_build_object('stale', true, 'reason', 'milestone due date changed since the proposal');
   end if;
-  update milestones set
+  update priority_milestones set
     due_date = coalesce(nullif(r.payload->>'new_due_date','')::date, due_date),
     owner_id = coalesce(nullif(r.payload->>'new_owner_id','')::uuid, owner_id),
     original_due_date = coalesce(original_due_date, m.due_date),
@@ -283,7 +283,7 @@ end $$;
 -- Adding a researched company to the acquisition pipeline (internal record).
 create function effect_add_ma_target(p_action uuid) returns uuid
 language plpgsql security definer set search_path = os, public as $$
-declare r actions; tid uuid;
+declare r agent_actions; tid uuid;
 begin
   r := require_executing(p_action, array['pipeline_update']);
   select id into tid from ma_targets where lower(name) = lower(r.payload->>'name');
@@ -300,13 +300,13 @@ end $$;
 -- an agent never applies them. Approval hands the approved proposal to the accountable person.
 create function effect_handover(p_action uuid) returns uuid
 language plpgsql security definer set search_path = os, public as $$
-declare r actions; tid uuid;
+declare r agent_actions; tid uuid;
 begin
   r := require_executing(p_action, array['commercial_concession','pricing_change','financial_commitment','contract_change','strategy_change','personnel_decision']);
   if r.decided_by is null then raise exception 'authority: requires a recorded approval'; end if;
-  select id into tid from tasks where action_id = p_action;
+  select id into tid from actions where agent_action_id = p_action;
   if tid is not null then return tid; end if;
-  insert into tasks(title, detail, owner_id, due_date, investigation_id, intervention_id, action_id, created_by_agent)
+  insert into actions(title, description, owner_id, due_date, investigation_id, intervention_id, agent_action_id, created_by_agent)
   values ('Approved: ' || r.summary,
           'Management approved this ' || replace(r.category, '_', ' ') || '. The agent has not applied it; the accountable owner does.' ||
           E'\n\n' || jsonb_pretty(r.payload),
@@ -351,7 +351,7 @@ begin
   end if;
   return new;
 end $$;
-create trigger actions_guard before update on actions for each row execute function actions_guard();
+create trigger actions_guard before update on agent_actions for each row execute function actions_guard();
 
 -- Playbooks written by the agent are always drafts.
 create function playbook_guard() returns trigger language plpgsql as $$
@@ -378,7 +378,7 @@ do $$ declare t text; begin
   foreach t in array array['arr_monthly','support_tickets','usage_monthly','cost_ledger','deals','headcount_monthly','documents'] loop
     execute format('create trigger signal_%1$s after insert or update or delete on %1$s for each statement execute function signal_stmt()', t);
   end loop;
-  foreach t in array array['milestones','tasks','integration_items','messages'] loop
+  foreach t in array array['priority_milestones','actions','integration_items','messages'] loop
     execute format('create trigger signal_%1$s after insert or update on %1$s for each row execute function signal_row()', t);
   end loop;
 end $$;

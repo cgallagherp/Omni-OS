@@ -7,7 +7,7 @@ import { q, one } from "../db";
 import { AGENTS, SPECIALISTS } from "../agents/registry";
 import type { AgentKey } from "../config/schema";
 import { loadBusiness } from "../data/business";
-import { refreshKpis } from "../metrics/kpis";
+import { latestKpis, refreshKpis } from "../metrics/kpis";
 import { detectCommercial, detectCost, detectExecution, detectIntegration, detectMa, detectRetention, detectRevenue, detectStrategyDrift, runtimeFailures, type Observation } from "../agents/detectors";
 import { TOOL_MAP } from "../agents/tools";
 import { checkFinding } from "../agents/grounding";
@@ -119,7 +119,7 @@ const monitor: Step = async (c) => {
   const resolved = await q<{ id: string; subject: string; title: string; resolution: string | null; resolved_at: string; status: string; severity: number; baseline: Record<string, unknown> }>(c.db,
     "select distinct on (subject) id, subject, title, resolution, coalesce(resolved_at, updated_at)::text resolved_at, status, severity, baseline from investigations where status in ('resolved','escalated') and coalesce(resolved_at, updated_at) > $1 order by subject, updated_at desc", [addDays(c.now, -90)]);
   const stats = Object.fromEntries((await q<{ detector: string; opened: number; confirmed: number; dismissed: number; succeeded: number; failed: number; severity_adjustment: number }>(c.db, "select * from detector_stats")).map((s) => [s.detector, s]));
-  const ns = await one<{ vision: string; destination: string }>(c.db, "select vision, destination from north_star");
+  const ns = await one<{ vision: string; destination: string }>(c.db, "select vision, target_end_state as destination from north_stars");
   const principal = await agentRow(c, "principal");
   const enabled = await enabledSpecialists(c);
   const { out: rawTriage, usage } = await c.reasoner.triage({
@@ -378,7 +378,7 @@ async function once<T>(c: StepContext, key: string, actionId: string, fn: () => 
 const act: Step = async (c) => {
   const invId = c.run.investigation_id!;
   const actions = await q<{ id: string; agent: string; category: string; status: string; summary: string; intervention_id: string | null }>(c.db,
-    "select id, agent, category, status, summary, intervention_id from actions where investigation_id = $1 and status in ('authorised','approved','executing') order by created_at", [invId]);
+    "select id, agent, category, status, summary, intervention_id from agent_actions where investigation_id = $1 and status in ('authorised','approved','executing') order by created_at", [invId]);
   for (const a of actions) {
     const [started] = await q<{ status: string }>(c.db, "select (begin_action($1, $2)).status", [a.id, a.agent]);
     if (started.status !== "executing") { await event(c, "action", `${a.summary}: ${started.status} on re-check of authority`, { action_id: a.id }, invId); continue; }
@@ -400,7 +400,7 @@ async function settle(c: StepContext, invId: string) {
   const ivs = await q<{ id: string; status: string; expected_outcome: { byDays: number } }>(c.db, "select id, status, expected_outcome from interventions where investigation_id = $1", [invId]);
   for (const iv of ivs) {
     if (["succeeded", "failed", "abandoned"].includes(iv.status)) continue;
-    const st = await q<{ status: string; n: number }>(c.db, "select status, count(*)::int n from actions where intervention_id = $1 group by status", [iv.id]);
+    const st = await q<{ status: string; n: number }>(c.db, "select status, count(*)::int n from agent_actions where intervention_id = $1 group by status", [iv.id]);
     const n = (s: string) => st.find((x) => x.status === s)?.n ?? 0;
     const total = st.reduce((s, x) => s + x.n, 0);
     let next = iv.status;
@@ -414,7 +414,7 @@ async function settle(c: StepContext, invId: string) {
     }
   }
   const after = await q<{ status: string; review_at: Date | null }>(c.db, "select status, review_at from interventions where investigation_id = $1", [invId]);
-  const awaiting = await one<{ n: number }>(c.db, "select count(*)::int n from actions where investigation_id = $1 and status = 'awaiting_approval'", [invId]);
+  const awaiting = await one<{ n: number }>(c.db, "select count(*)::int n from agent_actions where investigation_id = $1 and status = 'awaiting_approval'", [invId]);
   const live = after.filter((x) => ["active", "awaiting_approval", "planned"].includes(x.status));
   const nextReview = live.map((x) => x.review_at).filter(Boolean).map((d) => new Date(d!)).sort((a, b) => a.getTime() - b.getTime())[0];
   const checkpoint = addDays(c.now, 7);
@@ -431,11 +431,11 @@ const verify: Step = async (c) => {
     "select id, title, subject, status, reopen_count, baseline from investigations where id = $1", [invId]);
   if (!inv || ["resolved", "dismissed", "escalated"].includes(inv.status)) return;
   // pick up approvals decided since the last act
-  const pendingExec = await one<{ n: number }>(c.db, "select count(*)::int n from actions where investigation_id = $1 and status in ('approved','authorised')", [invId]);
+  const pendingExec = await one<{ n: number }>(c.db, "select count(*)::int n from agent_actions where investigation_id = $1 and status in ('approved','authorised')", [invId]);
   if (pendingExec!.n) await act(c);
   const b = await loadBusiness(c.db, c.today);
   const playbooks = await q<{ acquisition_id: string; status: string }>(c.db, "select acquisition_id, status from integration_playbooks");
-  const kpis = await q<{ key: string; status: string }>(c.db, "select distinct on (kpi_key) kpi_key key, status from kpi_values order by kpi_key, period desc");
+  const kpis = (await latestKpis(c.db)).map((k) => ({ key: k.key, status: k.status }));
   const failedRuns = (await one<{ n: number }>(c.db, "select count(*)::int n from runs where status = 'failed' and updated_at > $1", [addDays(c.now, -7)]))!.n;
   const extra: MeasureExtra = { playbooks, kpis, failedRuns };
   const ivs = await q<{ id: string; title: string; status: string; owner_id: string; expected_outcome: unknown; review_at: Date | null; extensions: number }>(c.db,
@@ -444,9 +444,9 @@ const verify: Step = async (c) => {
     const eo = ExpectedOutcome.parse(iv.expected_outcome);
     // Monitor implementation: chase overdue tasks once, internally.
     const overdue = await q<{ id: string; title: string; owner_id: string; due_date: string }>(c.db,
-      "select id, title, owner_id, due_date from tasks where intervention_id = $1 and status in ('open','in_progress') and due_date < $2", [iv.id, c.today]);
+      "select id, title, owner_id, due_date from actions where intervention_id = $1 and status = 'open' and due_date < $2", [iv.id, c.today]);
     for (const t of overdue) {
-      const chased = await one<{ id: string }>(c.db, "select id from actions where investigation_id = $1 and category = 'internal_message' and payload->>'subject' = $2", [invId, `Overdue: ${t.title}`]);
+      const chased = await one<{ id: string }>(c.db, "select id from agent_actions where investigation_id = $1 and category = 'internal_message' and payload->>'subject' = $2", [invId, `Overdue: ${t.title}`]);
       if (chased || !t.owner_id) continue;
       await q(c.db, "select request_action('principal', array['principal'], 'internal_message', $1, $2, $3, '{}', $4, $5)",
         [`Chase overdue task "${t.title}"`, { to_person_id: t.owner_id, subject: `Overdue: ${t.title}`, body: `This task was due ${t.due_date}. Please update it or reply with a new date and anything blocking you.` }, "Monitoring implementation of an agreed intervention.", invId, iv.id]);
@@ -454,7 +454,7 @@ const verify: Step = async (c) => {
     if (!iv.review_at || new Date(iv.review_at) > c.now) continue;
     const actual = measure(eo.spec, b, extra);
     const v = verdict(eo, actual);
-    const tasks = await one<{ total: number; done: number }>(c.db, "select count(*)::int total, count(*) filter (where status = 'done')::int done from tasks where intervention_id = $1", [iv.id]);
+    const tasks = await one<{ total: number; done: number }>(c.db, "select count(*)::int total, count(*) filter (where status = 'done')::int done from actions where intervention_id = $1", [iv.id]);
     const ev = await one<{ id: string }>(c.db, "insert into evidence(investigation_id, agent, tool, input, output, sources, synthetic) values ($1,'principal','measure',$2,$3,$4,$5) returning id",
       [invId, eo.spec, { actual, baseline: eo.baseline, target: eo.target, verdict: v, lastClosedMonth: b.lastMonth }, JSON.stringify([{ system: "governed", table: eo.spec.measure }]), b.synthetic]);
     await q(c.db, "insert into outcomes(intervention_id, measured_at, measure, baseline, actual, target, verdict, activity, evidence_id) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
@@ -468,7 +468,7 @@ const verify: Step = async (c) => {
     await event(c, "outcome", `Outcome for "${iv.title}": ${v.replace("_", " ")} (actual ${measureValue(eo.spec.measure, actual)}, target ${measureValue(eo.spec.measure, eo.target)}; tasks ${tasks!.done}/${tasks!.total} done)${next === "active" ? " — review extended" : ""}`, { intervention_id: iv.id, actual, verdict: v }, invId, "principal");
   }
   // execute any chase messages just authorised
-  const chases = await one<{ n: number }>(c.db, "select count(*)::int n from actions where investigation_id = $1 and status = 'authorised'", [invId]);
+  const chases = await one<{ n: number }>(c.db, "select count(*)::int n from agent_actions where investigation_id = $1 and status = 'authorised'", [invId]);
   if (chases!.n) await act(c);
   const all = await q<{ status: string; title: string }>(c.db, "select status, title from interventions where investigation_id = $1", [invId]);
   const open = all.filter((x) => ["planned", "active", "awaiting_approval"].includes(x.status));
@@ -510,7 +510,7 @@ const learn: Step = async (c) => {
   if (!inv) return;
   const findings = await q<{ agent: string; kind: string; statement: string; review: string }>(c.db, "select agent, kind, statement, review from findings where investigation_id = $1", [invId]);
   const ivs = await q<{ id: string; title: string; status: string; tasks_total: number; tasks_done: number }>(c.db,
-    "select v.id, v.title, v.status, (select count(*)::int from tasks t where t.intervention_id = v.id) tasks_total, (select count(*)::int from tasks t where t.intervention_id = v.id and t.status = 'done') tasks_done from interventions v where investigation_id = $1", [invId]);
+    "select v.id, v.title, v.status, (select count(*)::int from actions t where t.intervention_id = v.id) tasks_total, (select count(*)::int from actions t where t.intervention_id = v.id and t.status = 'done') tasks_done from interventions v where investigation_id = $1", [invId]);
   const outcomes = await q<{ intervention_id: string; verdict: string; actual: number | null; target: number | null }>(c.db, "select intervention_id, verdict, actual, target from outcomes o join interventions v on v.id = o.intervention_id where v.investigation_id = $1 order by measured_at", [invId]);
   const { out: rawReflect, usage } = await c.reasoner.reflect({
     investigation: { id: inv.id, title: inv.title, subject: inv.subject, domain: inv.domain, detector: String(inv.baseline.detector ?? "") || null, status: inv.status, reopenCount: inv.reopen_count },

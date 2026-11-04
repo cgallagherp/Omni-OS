@@ -26,16 +26,16 @@ export class Scenario {
   }
   async actions(invId: string) {
     return q<{ id: string; category: string; status: string; summary: string; payload_hash: string; chain: string[]; mode_applied: string }>(pool("app"),
-      "select id, category, status, summary, payload_hash, chain, mode_applied from actions where investigation_id = $1 and category <> 'commission_investigation' order by created_at", [invId]);
+      "select id, category, status, summary, payload_hash, chain, mode_applied from agent_actions where investigation_id = $1 and category <> 'commission_investigation' order by created_at", [invId]);
   }
   async decide(email: string, actionId: string, decision: "approved" | "rejected", note?: string) {
-    const a = await one<{ payload_hash: string }>(pool("app"), "select payload_hash from actions where id = $1", [actionId]);
+    const a = await one<{ payload_hash: string }>(pool("app"), "select payload_hash from agent_actions where id = $1", [actionId]);
     return ops.decideAction(await this.user(email), { actionId, decision, note, payloadHash: a!.payload_hash });
   }
   /** People do the work the agents asked for (matching task titles). */
   async completeTasks(email: string, titleLike: string, note = "Done") {
     const uid = await this.user(email);
-    const tasks = await q<{ id: string }>(pool("app"), "select id from tasks where status in ('open','in_progress') and title ilike $1", [titleLike]);
+    const tasks = await q<{ id: string }>(pool("app"), "select id from actions where status = 'open' and title ilike $1", [titleLike]);
     for (const t of tasks) await ops.updateTask(uid, { taskId: t.id, status: "done", note });
     return tasks.length;
   }

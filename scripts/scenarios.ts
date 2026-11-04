@@ -23,7 +23,7 @@ export async function runScenarios(verbose = true) {
   for (const i of invs) log(`  [${i.status}] ${i.title}`);
 
   h("MANAGEMENT DECISIONS — 3 Nov (CEO in the Decisions queue)");
-  const pending = await q<{ id: string; category: string; summary: string }>(pool("app"), "select id, category, summary from actions where status = 'awaiting_approval' order by created_at");
+  const pending = await q<{ id: string; category: string; summary: string }>(pool("app"), "select id, category, summary from agent_actions where status = 'awaiting_approval' order by created_at");
   for (const a of pending) {
     const reject = a.category === "commercial_concession";
     await s.decide(CEO, a.id, reject ? "rejected" : "approved", reject ? "No concessions until the service problems are fixed." : undefined);
@@ -46,7 +46,7 @@ export async function runScenarios(verbose = true) {
   h("18–28 Nov — work progresses on the Flight Plan");
   await s.advanceTo("2026-11-18T09:00:00Z");
   const uidEng = await s.user(ENG), uidCoo = await s.user(COO);
-  const ms = await q<{ id: string; key: string }>(pool("app"), "select id, key from milestones where key in ('m_migration_tooling','m_billing_migration')");
+  const ms = await q<{ id: string; key: string }>(pool("app"), "select id, key from priority_milestones where key in ('m_migration_tooling','m_billing_migration')");
   await ops.updateMilestone(uidEng, { milestoneId: ms.find((m) => m.key === "m_migration_tooling")!.id, status: "done", progress: 100, blocker: null });
   await s.completeTasks(CEO, "Unblock:%");
   await s.run();

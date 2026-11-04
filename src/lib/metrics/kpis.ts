@@ -1,6 +1,5 @@
 // KPI calculation registry: kpis.calc names one of these deterministic functions. Results are
 // written to kpi_values by the runtime (code, not a model).
-import crypto from "node:crypto";
 import type { Queryable } from "../db";
 import { q } from "../db";
 import { loadBusiness, type Business } from "../data/business";
@@ -52,32 +51,43 @@ export function computeKpi(def: KpiDef, b: Business) {
   return { period, actual, target: def.target, status: kpiStatus(actual, def.target, def.direction, def.tolerance_pct) };
 }
 
+const DEFS_SQL = `select key, name,
+    case unit when 'currency' then 'gbp' when 'percent' then 'pct' when 'number' then 'count' else unit::text end unit,
+    case direction when 'lower_is_better' then 'lower' else 'higher' end direction, calc,
+    target_value * case when unit = 'currency' then 100 else 1 end target, tolerance_pct, frequency::text frequency
+  from metrics where calc is not null and not archived`;
+const toStored = (unit: string, v: number | null) => (v === null ? null : unit === "gbp" ? Math.round(v) / 100 : v);
+
+/** Recompute every calculated KPI and record it (pounds for currency, as people enter values). */
 export async function refreshKpis(db: Queryable, today: string, b?: Business) {
   const biz = b ?? (await loadBusiness(db, today));
-  const defs = await q<KpiDef>(db, "select key, name, unit, direction, calc, target, tolerance_pct, frequency from kpis");
+  const defs = await q<KpiDef>(db, DEFS_SQL);
   const out = [];
   for (const d of defs) {
     const v = computeKpi(d, biz);
-    const hash = crypto.createHash("sha256").update(JSON.stringify([d.calc, v.actual, v.period, CALC_VERSION])).digest("hex").slice(0, 16);
-    await q(db, `insert into kpi_values(kpi_key, period, actual, target, status, calc_version, inputs_hash) values ($1,$2,$3,$4,$5,$6,$7)
-      on conflict (kpi_key, period) do update set actual=excluded.actual, target=excluded.target, status=excluded.status,
-        computed_at=now(), calc_version=excluded.calc_version, inputs_hash=excluded.inputs_hash`,
-      [d.key, v.period, v.actual, v.target, v.status, CALC_VERSION, hash]);
+    await q(db, "select record_calculated_metric($1, $2, $3, $4)", [d.key, v.period, toStored(d.unit, v.actual), toStored(d.unit, v.target)]);
     out.push({ ...d, ...v });
   }
   return out;
 }
 
+/** Latest value and deterministic status of every metric (calculated or entered). */
+export async function latestKpis(db: Queryable) {
+  const rows = await q<{ key: string; name: string; unit: string; direction: string; target_value: number | null; tolerance_pct: number; actual: number | null; target: number | null; period: string | null }>(db,
+    `select m.key, m.name, m.unit::text unit, m.direction::text direction, m.target_value, m.tolerance_pct, v.value actual, coalesce(v.target, m.target_value) target, v.period_start::text period
+     from metrics m left join lateral (select * from metric_values v where v.metric_id = m.id order by period_start desc limit 1) v on true where not m.archived and m.key is not null`);
+  return rows.map((r) => ({ ...r, status: kpiStatus(r.actual, r.target, r.direction === "lower_is_better" ? "lower" : "higher", r.tolerance_pct) }));
+}
+
 /** Backfill monthly history for trend charts (last n closed months). */
 export async function backfillKpiHistory(db: Queryable, b: Business, months = 6) {
-  const defs = await q<KpiDef>(db, "select key, name, unit, direction, calc, target, tolerance_pct, frequency from kpis where calc like 'revenue.%' or calc like 'cost.%'");
+  const defs = (await q<KpiDef>(db, DEFS_SQL)).filter((d) => d.calc.startsWith("revenue.") || d.calc.startsWith("cost."));
   for (let i = months - 1; i >= 1; i--) {
     const m = addMonths(b.lastMonth, -i);
     const past: Business = { ...b, lastMonth: m, arr: b.arr.filter((r) => r.month <= m), ledger: b.ledger.filter((l) => l.month <= m), headcount: b.headcount.filter((h) => h.month <= m) };
     for (const d of defs) {
       const v = computeKpi(d, past);
-      await q(db, `insert into kpi_values(kpi_key, period, actual, target, status, calc_version) values ($1,$2,$3,$4,$5,$6) on conflict (kpi_key, period) do nothing`,
-        [d.key, v.period, v.actual, v.target, v.status, CALC_VERSION]);
+      await q(db, "select record_calculated_metric($1, $2, $3, $4)", [d.key, v.period, toStored(d.unit, v.actual), toStored(d.unit, v.target)]);
     }
   }
 }

@@ -34,10 +34,10 @@ describe("autonomous loop", () => {
   });
 
   it("a second pass with no new data does not duplicate investigations or actions", async () => {
-    const before = await one<{ i: number; a: number }>(appDb(), "select (select count(*)::int from investigations) i, (select count(*)::int from actions) a");
+    const before = await one<{ i: number; a: number }>(appDb(), "select (select count(*)::int from investigations) i, (select count(*)::int from agent_actions) a");
     const rt = new Runtime({ db: agentDb(), reasoner: new RulesReasoner(), clock: at("2026-11-03T10:00:00Z") });
     await rt.drain();
-    const after = await one<{ i: number; a: number }>(appDb(), "select (select count(*)::int from investigations) i, (select count(*)::int from actions) a");
+    const after = await one<{ i: number; a: number }>(appDb(), "select (select count(*)::int from investigations) i, (select count(*)::int from agent_actions) a");
     expect(after).toEqual(before);
   });
 });
@@ -51,17 +51,17 @@ describe("recovery", () => {
     expect((await one<{ status: string; locked_by: string }>(agentDb(), "select status, locked_by from runs where id = $1", [id]))).toMatchObject({ status: "done", locked_by: "w1" });
   });
   it("re-running an act step after an interruption never repeats a side effect", async () => {
-    const inv = await one<{ id: string }>(appDb(), "select investigation_id id from actions where category = 'internal_task' and status = 'executed' limit 1");
-    const tasksBefore = await one<{ n: number }>(appDb(), "select count(*)::int n from tasks where investigation_id = $1", [inv!.id]);
+    const inv = await one<{ id: string }>(appDb(), "select investigation_id id from agent_actions where category = 'internal_task' and status = 'executed' limit 1");
+    const tasksBefore = await one<{ n: number }>(appDb(), "select count(*)::int n from actions where investigation_id = $1", [inv!.id]);
     // simulate a crash after the effect but before the action was marked complete
-    const a = await one<{ id: string }>(appDb(), "select id from actions where investigation_id = $1 and category = 'internal_task' limit 1", [inv!.id]);
+    const a = await one<{ id: string }>(appDb(), "select id from agent_actions where investigation_id = $1 and category = 'internal_task' limit 1", [inv!.id]);
     await q(agentDb(), "delete from side_effects where key = $1", [`action:${a!.id}`]).catch(() => {});
-    await q(await import("../../src/lib/db").then((m) => m.pool("owner")), "update actions set status = 'executing' where id = $1", [a!.id]);
+    await q(await import("../../src/lib/db").then((m) => m.pool("owner")), "update agent_actions set status = 'executing' where id = $1", [a!.id]);
     const rt = new Runtime({ db: agentDb(), reasoner: new RulesReasoner(), clock: at("2026-11-03T12:00:00Z") });
     await STEPS.act({ rt, run: { id: "00000000-0000-4000-8000-000000000000", kind: "act", agent: "principal", investigation_id: inv!.id, commission_id: null, attempts: 1, state: {} }, db: agentDb(), reasoner: rt.reasoner, now: rt.now(), today: rt.today() });
-    const tasksAfter = await one<{ n: number }>(appDb(), "select count(*)::int n from tasks where investigation_id = $1", [inv!.id]);
+    const tasksAfter = await one<{ n: number }>(appDb(), "select count(*)::int n from actions where investigation_id = $1", [inv!.id]);
     expect(tasksAfter!.n).toBe(tasksBefore!.n);
-    expect((await one<{ status: string }>(appDb(), "select status from actions where id = $1", [a!.id]))!.status).toBe("executed");
+    expect((await one<{ status: string }>(appDb(), "select status from agent_actions where id = $1", [a!.id]))!.status).toBe("executed");
   });
   it("failing runs back off, then fail, and the Principal detects and escalates the failure", async () => {
     const broken: Reasoner = { ...new RulesReasoner(), kind: "rules", triage: async () => { throw new Error("simulated outage"); } } as unknown as Reasoner;

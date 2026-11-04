@@ -31,7 +31,7 @@ export async function seed({ simulate = true, today }: { simulate?: boolean; tod
     if (simulate) {
       for (const [email, role, person] of DEMO_USERS) {
         const name = person
-          ? (await owner.query("select name from people where id=$1", [personId.get(person)])).rows[0].name
+          ? (await owner.query("select full_name as name from crew_members where id=$1", [personId.get(person)])).rows[0].name
           : "Company Administrator";
         await owner.query(
           `insert into users(email, name, role, person_id, password_hash) values ($1,$2,$3,$4,$5) on conflict (email) do nothing`,

@@ -8,7 +8,7 @@ import type pg from "pg";
 import { addMonths } from "../../src/lib/metrics/revenue";
 
 async function doneTask(db: pg.ClientBase, pattern: string) {
-  const r = await db.query("select count(*)::int n from tasks where status = 'done' and title ilike $1", [pattern]);
+  const r = await db.query("select count(*)::int n from actions where status = 'done' and title ilike $1", [pattern]);
   return r.rows[0].n > 0;
 }
 
@@ -31,7 +31,7 @@ export async function advanceMonth(sync: pg.ClientBase, owner: pg.ClientBase, mo
 
   // Retention: usage and tickets respond to completed account recovery plans.
   const { rows: usage } = await sync.query("select customer_id, product_key, licensed_users, active_users, sessions from usage_monthly where month = $1", [prev]);
-  const { rows: plans } = await owner.query("select title from tasks where status = 'done' and title ilike 'Account recovery plan:%'");
+  const { rows: plans } = await owner.query("select title from actions where status = 'done' and title ilike 'Account recovery plan:%'");
   const { rows: names } = await sync.query("select id, name from customers");
   const recovered = new Set(names.filter((c) => plans.some((p) => p.title.includes(c.name))).map((c) => c.id));
   const { rows: base } = await sync.query("select customer_id, product_key, avg(active_users)::int a from usage_monthly where month between $1 and $2 group by 1,2", [addMonths(prev, -5), addMonths(prev, -3)]);

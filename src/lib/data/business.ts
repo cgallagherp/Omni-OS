@@ -41,11 +41,11 @@ export interface Business {
 const ts = (v: unknown) => (v instanceof Date ? v.toISOString() : (v as string | null));
 
 export async function loadBusiness(db: Queryable, today: string): Promise<Business> {
-  const [company] = await q<Business["company"]>(db, "select name, currency, business_model, reporting from company");
+  const [company] = await q<Business["company"]>(db, "select name, currency, business_model, reporting from companies");
   const [customers, products, people, arr, usage, tickets, ledger, budgets, headcount, deals, plan, milestones, deps, acquisitions, items, synergies, maTargets, maStrategy] = await Promise.all([
     q<Business["customers"][number]>(db, "select id, name, segment, region, renewal_date, account_owner_id, csm_id, synthetic from customers order by id"),
     q<Business["products"][number]>(db, "select key, name, family from products order by key"),
-    q<Business["people"][number]>(db, "select id, name, title, email, department, is_management from people where active order by name"),
+    q<Business["people"][number]>(db, "select id, full_name as name, title, email, department, is_leadership as is_management from crew_members where active and not is_open_seat order by full_name"),
     q<ArrRow>(db, "select month, customer_id, product_key, arr_pence, change_reason from arr_monthly order by month"),
     q<UsageRow>(db, "select month, customer_id, product_key, licensed_users, active_users, sessions from usage_monthly"),
     q<TicketRow>(db, "select id, customer_id, opened_at, closed_at, priority, csat, escalated from support_tickets where opened_at > $1::date - 400", [today]),
@@ -53,8 +53,13 @@ export async function loadBusiness(db: Queryable, today: string): Promise<Busine
     q<BudgetRow>(db, "select month, cost_centre, category, amount_pence from budgets"),
     q<Business["headcount"][number]>(db, "select month, department, fte, employment_cost_pence, open_roles from headcount_monthly"),
     q<DealRow>(db, "select id, customer_id, name, kind, stage, amount_pence, close_date, owner_id, last_activity_at, closed, won from deals"),
-    q<Business["plan"][number]>(db, "select id, key, kind, parent_id, title, owner_id, kpi_key, due_date, status from flight_plan_items order by sort"),
-    q<MilestoneRow>(db, "select id, key, item_id, title, owner_id, due_date, status, progress_pct, blocker, last_update_at, completed_at, original_due_date from milestones"),
+    q<Business["plan"][number]>(db, `select * from (
+        select w.id, w.key, 'outcome' kind, null::uuid parent_id, w.title, w.owner_id, (select m.key from metric_links l join metrics m on m.id = l.metric_id where l.winning_move_id = w.id limit 1) kpi_key, w.due_date, w.status::text status, 0 lvl, w.sort_order from winning_moves w where not w.archived
+        union all select g.id, g.key, 'objective', g.winning_move_id, g.title, g.owner_id, (select m.key from metric_links l join metrics m on m.id = l.metric_id where l.annual_goal_id = g.id limit 1), g.due_date, g.status::text, 1, g.sort_order from annual_goals g
+        union all select p.id, p.key, 'priority', p.annual_goal_id, p.title, p.owner_id, (select m.key from metric_links l join metrics m on m.id = l.metric_id where l.quarterly_priority_id = p.id limit 1), p.due_date, p.status::text, 2, p.sort_order
+          from quarterly_priorities p join quarters q on q.id = p.quarter_id where q.status = 'active'
+      ) x order by lvl, sort_order`),
+    q<MilestoneRow>(db, "select id, key, priority_id as item_id, title, owner_id, due_date, status, progress_pct, blocker, last_update_at, done_at::date::text as completed_at, original_due_date from priority_milestones where due_date is not null"),
     q<DependencyRow>(db, "select milestone_id, depends_on from milestone_dependencies"),
     q<Business["acquisitions"][number]>(db, "select id, name, completion_date, status, integration_lead_id from acquisitions"),
     q<IntegrationItemRow>(db, "select id, acquisition_id, key, workstream, title, owner_id, due_date, status, criteria_verified, human_only, depends_on from integration_items"),

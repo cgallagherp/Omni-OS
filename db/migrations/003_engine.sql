@@ -1,179 +1,17 @@
--- Omni OS v2 — foundation schema.
--- One database per company. There is no company_id, no tenant layer, no portfolio, and no
--- privileged vendor account: every row belongs to the company that runs this instance.
---
--- Database roles (created by scripts/migrate.ts; passwords come from the deployment's env):
---   os_app    the management web application (signed-in people)
---   os_agent  the autonomous runtime (Principal + specialist agents)
---   os_sync   data connectors that load governed business data (read-only towards sources)
--- The migration owner owns every object. Security-definer functions are the only way the
--- agent role can create consequential side effects (tasks, messages, record changes).
-
-create extension if not exists pgcrypto;
-create schema if not exists os;
+-- Omni OS v2 — company data, governed business data and the autonomous engine.
 set search_path = os, public;
-
--- ---------------------------------------------------------------------------
--- Company, people, users and permissions
--- ---------------------------------------------------------------------------
-create table company (
-  id            boolean primary key default true check (id), -- exactly one row
-  name          text not null,
-  legal_name    text,
-  sector        text,
-  description   text,
-  currency      text not null default 'GBP',
-  fiscal_year_start_month int not null default 1 check (fiscal_year_start_month between 1 and 12),
-  timezone      text not null default 'Europe/London',
-  branding      jsonb not null default '{}',     -- {primary, secondary, accent, logoText}
-  business_model jsonb not null default '{}',    -- {model, revenueStreams[], segments[], products[]}
-  reporting     jsonb not null default '{}',     -- {mondayReport: {day, hour}, monthlyClose: {...}}
-  config_version text,
-  updated_at    timestamptz not null default now()
-);
-
-create table people (
-  id          uuid primary key default gen_random_uuid(),
-  name        text not null,
-  title       text,
-  email       text unique,
-  department  text,
-  is_management boolean not null default false,
-  active      boolean not null default true,
-  created_at  timestamptz not null default now()
-);
-
-create table roles (
-  key         text primary key,           -- owner_admin, ceo, executive, manager, viewer …
-  name        text not null,
-  description text
-);
-
-create table permissions (
-  key         text primary key,
-  description text not null
-);
-
-create table role_permissions (
-  role        text not null references roles(key) on delete cascade,
-  permission  text not null references permissions(key) on delete cascade,
-  primary key (role, permission)
-);
-
-create table users (
-  id            uuid primary key default gen_random_uuid(),
-  email         text not null unique,
-  name          text not null,
-  role          text not null references roles(key),
-  person_id     uuid references people(id),
-  password_hash text not null,               -- scrypt; never readable by os_agent
-  active        boolean not null default true,
-  created_at    timestamptz not null default now(),
-  last_login_at timestamptz
-);
-
-create table sessions (
-  token_hash  text primary key,
-  user_id     uuid not null references users(id) on delete cascade,
-  created_at  timestamptz not null default now(),
-  expires_at  timestamptz not null
-);
-
 -- ---------------------------------------------------------------------------
 -- North Star and Flight Plan
 -- ---------------------------------------------------------------------------
-create table north_star (
-  id          boolean primary key default true check (id),
-  vision      text not null,
-  mission     text not null,
-  core_values jsonb not null default '[]',   -- [{name, description}]
-  destination text,                          -- long-term destination
-  horizon     text,
-  financial_objectives jsonb not null default '[]', -- [{kpi, target, by}]
-  operating_model text,
-  version     int not null default 1,
-  updated_at  timestamptz not null default now(),
-  updated_by  uuid references users(id)
-);
 
-create table north_star_versions (
-  version     int primary key,
-  snapshot    jsonb not null,
-  changed_at  timestamptz not null default now(),
-  changed_by  uuid
-);
 
-create table flight_plan_items (
-  id          uuid primary key default gen_random_uuid(),
-  key         text unique,
-  kind        text not null check (kind in ('outcome','objective','priority')),
-  parent_id   uuid references flight_plan_items(id),
-  title       text not null,
-  description text,
-  owner_id    uuid references people(id),
-  measure     text,                         -- how success is measured
-  kpi_key     text,                         -- optional link to a KPI
-  start_date  date,
-  due_date    date,
-  status      text not null default 'on_track' check (status in ('not_started','on_track','at_risk','off_track','done','stopped')),
-  sort        int not null default 0,
-  created_at  timestamptz not null default now(),
-  updated_at  timestamptz not null default now()
-);
 
-create table milestones (
-  id          uuid primary key default gen_random_uuid(),
-  key         text unique,
-  item_id     uuid not null references flight_plan_items(id) on delete cascade,
-  title       text not null,
-  owner_id    uuid references people(id),
-  due_date    date not null,
-  original_due_date date,
-  status      text not null default 'not_started' check (status in ('not_started','in_progress','blocked','done','cancelled')),
-  blocker     text,
-  progress_pct int not null default 0 check (progress_pct between 0 and 100),
-  completed_at date,
-  last_update_at timestamptz,
-  created_at  timestamptz not null default now()
-);
 
-create table milestone_dependencies (
-  milestone_id uuid not null references milestones(id) on delete cascade,
-  depends_on   uuid not null references milestones(id) on delete cascade,
-  primary key (milestone_id, depends_on),
-  check (milestone_id <> depends_on)
-);
 
 -- ---------------------------------------------------------------------------
 -- KPIs (definitions are configuration; values are computed deterministically)
 -- ---------------------------------------------------------------------------
-create table kpis (
-  key         text primary key,
-  name        text not null,
-  domain      text not null,                -- revenue, retention, cost, execution, commercial, ma
-  unit        text not null check (unit in ('gbp','pct','count','ratio','days')),
-  direction   text not null check (direction in ('higher','lower')),
-  calc        text not null,                -- registered deterministic calculation key
-  frequency   text not null default 'monthly' check (frequency in ('weekly','monthly')),
-  target      numeric,
-  tolerance_pct numeric not null default 5, -- within tolerance of target = at risk, beyond = off track
-  owner_id    uuid references people(id),
-  on_scorecard boolean not null default true,
-  definition  text not null,                -- plain-language financial definition
-  sort        int not null default 0
-);
 
-create table kpi_values (
-  kpi_key     text not null references kpis(key) on delete cascade,
-  period      date not null,                -- first day of month, or Monday for weekly
-  actual      numeric,                      -- null = not reported
-  target      numeric,
-  status      text not null check (status in ('on_track','at_risk','off_track','not_reported')),
-  computed_at timestamptz not null default now(),
-  calc_version text not null,
-  inputs_hash text,
-  primary key (kpi_key, period)
-);
 
 -- ---------------------------------------------------------------------------
 -- Governed business data (loaded by connectors; read-only for the app and agents)
@@ -222,8 +60,8 @@ create table customers (
   name        text not null,
   segment     text not null,
   region      text,
-  account_owner_id uuid references people(id),
-  csm_id      uuid references people(id),
+  account_owner_id uuid references crew_members(id),
+  csm_id      uuid references crew_members(id),
   renewal_date date,
   contract_start date,
   crm_url     text,
@@ -270,7 +108,7 @@ create table deals (
   stage       text not null,
   amount_pence bigint not null,
   close_date  date,
-  owner_id    uuid references people(id),
+  owner_id    uuid references crew_members(id),
   last_activity_at timestamptz,
   created_at  timestamptz not null,
   closed      boolean not null default false,
@@ -347,7 +185,7 @@ create table ma_targets (
   fit_rationale jsonb,
   revenue_pence bigint,                     -- null = unknown (never estimated)
   source      text,
-  owner_id    uuid references people(id),
+  owner_id    uuid references crew_members(id),
   last_activity_at timestamptz,
   rejected_reason text,
   created_at  timestamptz not null default now()
@@ -358,8 +196,8 @@ create table acquisitions (
   name        text not null,
   completion_date date,
   status      text not null default 'integrating' check (status in ('pre_completion','integrating','integrated')),
-  deal_lead_id uuid references people(id),
-  integration_lead_id uuid references people(id),
+  deal_lead_id uuid references crew_members(id),
+  integration_lead_id uuid references crew_members(id),
   objectives  jsonb not null default '[]',
   created_at  timestamptz not null default now()
 );
@@ -386,7 +224,7 @@ create table integration_items (
   key         text not null,
   workstream  text not null,
   title       text not null,
-  owner_id    uuid references people(id),
+  owner_id    uuid references crew_members(id),
   owner_role  text,
   due_date    date not null,
   status      text not null default 'not_started' check (status in ('not_started','in_progress','blocked','done','cancelled')),
@@ -410,29 +248,12 @@ create table synergies (
 );
 
 -- ---------------------------------------------------------------------------
--- Operating records people work with: tasks and internal messages
+-- Agent requests to people (internal messages) and the external outbox
 -- ---------------------------------------------------------------------------
-create table tasks (
-  id          uuid primary key default gen_random_uuid(),
-  title       text not null,
-  detail      text,
-  owner_id    uuid references people(id),
-  due_date    date,
-  status      text not null default 'open' check (status in ('open','in_progress','done','cancelled')),
-  investigation_id uuid,
-  intervention_id uuid,
-  action_id   uuid,
-  created_by_agent text,
-  created_by_user uuid references users(id),
-  completed_at timestamptz,
-  completion_note text,
-  created_at  timestamptz not null default now(),
-  updated_at  timestamptz not null default now()
-);
 
 create table messages (
   id          uuid primary key default gen_random_uuid(),
-  to_person_id uuid references people(id),
+  to_person_id uuid references crew_members(id),
   to_role     text,                        -- e.g. management for escalations
   subject     text not null,
   body        text not null,
@@ -456,7 +277,7 @@ create table external_outbox (
   subject     text,
   body        text not null,
   status      text not null default 'handed_to_owner' check (status in ('handed_to_owner','queued','sent','failed','cancelled')),
-  owner_id    uuid references people(id),
+  owner_id    uuid references crew_members(id),
   created_at  timestamptz not null default now()
 );
 
@@ -614,7 +435,7 @@ create table interventions (
   investigation_id uuid not null references investigations(id),
   title       text not null,
   rationale   text not null,
-  owner_id    uuid references people(id),
+  owner_id    uuid references crew_members(id),
   priority    int not null default 3 check (priority between 1 and 5),
   expected_outcome jsonb not null,          -- {measure, kpi|query, baseline, target, direction, by}
   status      text not null default 'planned' check (status in ('planned','awaiting_approval','active','succeeded','failed','abandoned')),
@@ -623,7 +444,7 @@ create table interventions (
   updated_at  timestamptz not null default now()
 );
 
-create table actions (
+create table agent_actions (
   id          uuid primary key default gen_random_uuid(),
   investigation_id uuid references investigations(id),
   intervention_id uuid references interventions(id),
@@ -646,7 +467,7 @@ create table actions (
   created_at  timestamptz not null default now(),
   executed_at timestamptz
 );
-create index actions_status on actions (status);
+create index agent_actions_status on agent_actions (status);
 
 create table outcomes (
   id          uuid primary key default gen_random_uuid(),
@@ -802,19 +623,16 @@ begin
 end $$;
 
 do $$ declare t text; begin
-  foreach t in array array['company','north_star','flight_plan_items','milestones','kpis','agents','authority_policies',
-    'data_sources','users','role_permissions','actions','integration_playbooks','integration_items','ma_strategy','runtime_settings','tasks']
+  foreach t in array array['companies','north_stars','winning_moves','annual_goals','quarterly_priorities','priority_milestones','metrics','agents','authority_policies',
+    'data_sources','users','role_permissions','agent_actions','integration_playbooks','integration_items','ma_strategy','runtime_settings','actions','issues','decisions','crew_members','company_branding']
   loop execute format('create trigger audit_%1$s after insert or update or delete on %1$s for each row execute function audit()', t);
   end loop; end $$;
 
-create function north_star_version() returns trigger language plpgsql as $$
-begin
-  if tg_op = 'UPDATE' and (new.vision, new.mission, new.core_values, new.destination, new.financial_objectives)
-       is distinct from (old.vision, old.mission, old.core_values, old.destination, old.financial_objectives) then
-    insert into north_star_versions(version, snapshot, changed_by) values (old.version, to_jsonb(old), old.updated_by);
-    new.version := old.version + 1;
-    new.updated_at := now();
-  end if;
-  return new;
-end $$;
-create trigger north_star_version before update on north_star for each row execute function north_star_version();
+
+
+-- links from the operating model to the engine
+alter table users add constraint users_person_fk foreign key (person_id) references crew_members(id) on delete set null;
+alter table actions add constraint actions_investigation_fk foreign key (investigation_id) references investigations(id) on delete set null;
+alter table actions add constraint actions_intervention_fk foreign key (intervention_id) references interventions(id) on delete set null;
+alter table actions add constraint actions_agent_action_fk foreign key (agent_action_id) references agent_actions(id) on delete set null;
+create unique index actions_one_per_agent_action on actions (agent_action_id) where agent_action_id is not null;

@@ -34,6 +34,19 @@ insert into permissions(key, description) values
  ('approve_integration',  'Approve integration playbooks'),
  ('run_investigation',    'Ask the system to investigate something');
 
+-- Calculated KPIs: the runtime may write values only for metrics that have a deterministic
+-- calculation, and never overwrite a value a person entered.
+create function record_calculated_metric(p_key text, p_period date, p_value numeric, p_target numeric) returns void
+language plpgsql security definer set search_path = os, public as $$
+declare mid uuid;
+begin
+  select id into mid from metrics where key = p_key and calc is not null;
+  if mid is null then raise exception 'metric % has no deterministic calculation', p_key; end if;
+  insert into metric_values(metric_id, period_start, value, target, source) values (mid, p_period, p_value, p_target, 'calculated')
+  on conflict (metric_id, period_start) do update set value = excluded.value, target = excluded.target, updated_at = now()
+    where metric_values.source in ('calculated','seed');
+end $$;
+
 -- ---- Roles and grants ----------------------------------------------------------------------
 grant usage on schema os to os_app, os_agent, os_sync;
 alter default privileges in schema os revoke all on tables from public;
@@ -42,8 +55,14 @@ alter default privileges in schema os revoke all on tables from public;
 grant select on all tables in schema os to os_app;
 revoke select on source_secrets from os_app;
 grant insert, update on source_secrets to os_app;
-grant insert, update, delete on company, north_star, flight_plan_items, milestones, milestone_dependencies, kpis, people,
-  users, sessions, role_permissions, agents, authority_policies, data_sources, tasks, messages, runtime_settings,
+-- the operating model (people run the company through the app)
+grant insert, update, delete on companies, company_branding, crew_members, north_stars, north_star_versions, success_conditions,
+  milestones, winning_moves, annual_goals, quarters, quarterly_priorities, priority_milestones, milestone_dependencies,
+  metrics, metric_values, metric_links, meetings, meeting_attendees, meeting_agenda_items, issues, decisions, actions,
+  comments, dependencies, weekly_scorecards, email_outbox, board_reports, listening_rounds, onboarding_milestones,
+  governance_items, org_actions, quarterly_resets to os_app;
+-- configuration and agent-facing records
+grant insert, update, delete on users, sessions, role_permissions, agents, authority_policies, data_sources, messages, runtime_settings,
   ma_strategy, ma_targets, acquisitions, documents, document_passages, synergies, integration_items, external_outbox to os_app;
 grant insert on signals, runs, events, audit_log to os_app;
 grant usage on all sequences in schema os to os_app;
@@ -54,14 +73,15 @@ grant select on all tables in schema os to os_agent;
 revoke select on users, sessions, source_secrets, audit_log from os_agent;
 grant select (id, email, name, role, person_id, active) on users to os_agent;
 grant insert, update on observations, investigations, commissions, evidence, findings, interventions, outcomes,
-  lessons, detector_stats, runs, side_effects, usage, worker_heartbeats, kpi_values, integration_playbooks to os_agent;
+  lessons, detector_stats, runs, side_effects, usage, worker_heartbeats, integration_playbooks to os_agent;
 grant update (processed_at) on signals to os_agent;
 grant insert on events, signals to os_agent;
 grant usage on all sequences in schema os to os_agent;
 grant execute on function request_action(text, text[], text, text, jsonb, text, uuid[], uuid, uuid),
   begin_action(uuid, text), complete_action(uuid, text, text, jsonb), effective_mode(text[], text),
   effect_create_task(uuid), effect_internal_message(uuid), effect_external_message(uuid), effect_crm_task(uuid),
-  effect_change_milestone(uuid), effect_add_ma_target(uuid), effect_handover(uuid) to os_agent;
+  effect_change_milestone(uuid), effect_add_ma_target(uuid), effect_handover(uuid),
+  record_calculated_metric(text, date, numeric, numeric) to os_agent;
 
 -- Data connectors: load governed data only.
 grant select on data_sources, source_secrets, customers, products to os_sync;

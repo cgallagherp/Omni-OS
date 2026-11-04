@@ -27,9 +27,9 @@ describe("acceptance scenarios", () => {
     expect(c.outcomes.some((o) => o.status === "failed")).toBe(true);
   });
   it("management's rejection was respected and lessons were recorded", async () => {
-    const rejected = await one<{ status: string }>(pool("app"), "select status from actions where category = 'commercial_concession'");
+    const rejected = await one<{ status: string }>(pool("app"), "select status from agent_actions where category = 'commercial_concession'");
     expect(rejected!.status).toBe("rejected");
-    expect(await one<{ n: number }>(pool("app"), "select count(*)::int n from tasks t join actions a on a.id = t.action_id where a.category = 'commercial_concession'")).toEqual({ n: 0 });
+    expect(await one<{ n: number }>(pool("app"), "select count(*)::int n from actions t join agent_actions a on a.id = t.agent_action_id where a.category = 'commercial_concession'")).toEqual({ n: 0 });
     expect((await q(pool("app"), "select 1 from lessons")).length).toBeGreaterThan(3);
   });
   it("no run failed, and no external message was sent by an agent", async () => {

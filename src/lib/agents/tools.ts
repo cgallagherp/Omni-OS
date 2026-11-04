@@ -7,7 +7,7 @@ import type { Business } from "../data/business";
 import { customerName, personName, segmentOf } from "../data/business";
 import { addMonths, arrAt, bridge, decliningCustomers, monthsBetween, retention12m, trendBy } from "../metrics/revenue";
 import { costVariance, daysBetween, integrationHealth, milestoneHealth, newSpendLines, pipelineCoverage, staleDeals, supplierChange } from "../metrics/operating";
-import { QUARTERLY_NEW_ARR_TARGET_PENCE, riskScores } from "../metrics/kpis";
+import { QUARTERLY_NEW_ARR_TARGET_PENCE, latestKpis, riskScores } from "../metrics/kpis";
 
 export interface ToolContext {
   b: Business;
@@ -37,10 +37,8 @@ export const TOOLS: Tool[] = [
     name: "kpi_scorecard", description: "Current KPI values against target with deterministic status.", domains: ["strategy"],
     input: z.object({}),
     async run({ db }) {
-      const { q } = await import("../db");
-      const rows = await q(db, `select distinct on (k.key) k.key, k.name, k.unit, k.direction, v.period, v.actual, v.target, v.status
-        from kpis k left join kpi_values v on v.kpi_key = k.key order by k.key, v.period desc`);
-      return { output: { kpis: rows }, sources: [{ system: "omni_os", table: "kpi_values" }] };
+      const kpis = await latestKpis(db);
+      return { output: { kpis }, sources: [{ system: "omni_os", table: "metric_values" }] };
     },
   }),
   tool({
@@ -59,15 +57,13 @@ export const TOOLS: Tool[] = [
     name: "plan_vs_kpi_drift", description: "Plan items whose reported status is more optimistic than their linked KPI's computed status.", domains: ["strategy"],
     input: z.object({}),
     async run({ b, db }) {
-      const { q } = await import("../db");
-      const kpis = await q<{ key: string; name: string; status: string; actual: number; target: number }>(db,
-        `select distinct on (k.key) k.key, k.name, v.status, v.actual, v.target from kpis k join kpi_values v on v.kpi_key = k.key order by k.key, v.period desc`);
+      const kpis = await latestKpis(db);
       const rank: Record<string, number> = { on_track: 0, at_risk: 1, off_track: 2, not_reported: 2 };
       const planRank: Record<string, number> = { on_track: 0, not_started: 0, at_risk: 1, off_track: 2, done: 0, stopped: 0 };
       const drift = b.plan.filter((i) => i.kpi_key).map((i) => ({ item: i, kpi: kpis.find((k) => k.key === i.kpi_key) }))
         .filter((x) => x.kpi && rank[x.kpi.status] > planRank[x.item.status])
         .map((x) => ({ itemId: x.item.id, item: x.item.title, itemStatus: x.item.status, owner: personName(b, x.item.owner_id), kpi: x.kpi!.key, kpiName: x.kpi!.name, kpiStatus: x.kpi!.status, actual: x.kpi!.actual, target: x.kpi!.target }));
-      return { output: { drift }, sources: [{ system: "omni_os", table: "flight_plan_items" }, { system: "omni_os", table: "kpi_values" }] };
+      return { output: { drift }, sources: [{ system: "omni_os", table: "flight_plan" }, { system: "omni_os", table: "metric_values" }] };
     },
   }),
   tool({
@@ -291,8 +287,8 @@ export const TOOLS: Tool[] = [
       const m = b.milestones.find((x) => x.id === milestoneId);
       if (!m) return { output: { error: "unknown milestone" }, sources: [] };
       const h = milestoneHealth(b.milestones, b.deps, b.today, b.thresholds.staleUpdateDays).find((x) => x.id === m.id)!;
-      const tasks = await q(db, "select t.title, t.status, t.due_date, t.owner_id from tasks t join actions a on a.id = t.action_id where a.payload->>'milestone_id' = $1", [m.id]);
-      const replies = await q(db, "select m.subject, m.reply, m.replied_at from messages m join actions a on a.id = m.action_id where (a.payload->>'to_person_id') = $1 and m.investigation_id is not null and m.reply is not null order by m.replied_at", [m.owner_id]);
+      const tasks = await q(db, "select t.title, t.status, t.due_date, t.owner_id from actions t join agent_actions a on a.id = t.agent_action_id where a.payload->>'milestone_id' = $1", [m.id]);
+      const replies = await q(db, "select m.subject, m.reply, m.replied_at from messages m join agent_actions a on a.id = m.action_id where (a.payload->>'to_person_id') = $1 and m.investigation_id is not null and m.reply is not null order by m.replied_at", [m.owner_id]);
       return { output: { id: m.id, title: m.title, due: m.due_date, originalDue: m.original_due_date, status: m.status, progress: m.progress_pct, blocker: m.blocker, owner: personName(b, m.owner_id), ownerId: m.owner_id, lastUpdate: m.last_update_at?.slice(0, 10), health: h, tasks, replies }, sources: [{ system: "omni_os", table: "milestones", ids: [m.id] }] };
     },
   }),
@@ -301,8 +297,8 @@ export const TOOLS: Tool[] = [
     input: z.object({ overdueOnly: z.boolean().default(false) }),
     async run({ b, db }, { overdueOnly }) {
       const { q } = await import("../db");
-      const rows = await q<{ id: string; title: string; owner_id: string; due_date: string; status: string }>(db, "select id, title, owner_id, due_date, status from tasks where status in ('open','in_progress') and ($1::boolean is false or due_date < $2::date) order by due_date", [overdueOnly, b.today]);
-      return { output: { tasks: rows.map((t) => ({ ...t, owner: personName(b, t.owner_id) })) }, sources: [{ system: "omni_os", table: "tasks" }] };
+      const rows = await q<{ id: string; title: string; owner_id: string; due_date: string; status: string }>(db, "select id, title, owner_id, due_date, status from actions where status = 'open' and ($1::boolean is false or due_date < $2::date) order by due_date", [overdueOnly, b.today]);
+      return { output: { tasks: rows.map((t) => ({ ...t, owner: personName(b, t.owner_id) })) }, sources: [{ system: "omni_os", table: "actions" }] };
     },
   }),
   // ---- M&A ---------------------------------------------------------------------------------

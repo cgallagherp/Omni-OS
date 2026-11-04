@@ -28,9 +28,10 @@ export async function decideAction(userId: string, input: { actionId: string; de
   return as(userId, "approve_actions", (c) => one<{ id: string; status: string }>(c, "select id, status from decide_action($1,$2,$3,$4,$5)", [i.actionId, userId, i.decision, i.note ?? null, i.payloadHash]));
 }
 
+/** Management actions (the operating model's `actions`), including those agents created. */
 export async function updateTask(userId: string, input: { taskId: string; status: "open" | "in_progress" | "done" | "cancelled"; note?: string }) {
-  const i = z.object({ taskId: uuid, status: z.enum(["open", "in_progress", "done", "cancelled"]), note: z.string().max(4000).optional() }).parse(input);
-  return as(userId, "update_tasks", (c) => one(c, `update tasks set status = $2, completion_note = coalesce($3, completion_note),
+  const i = z.object({ taskId: uuid, status: z.enum(["open", "in_progress", "done", "cancelled"]).transform((v) => (v === "in_progress" ? "open" : v)), note: z.string().max(4000).optional() }).parse(input);
+  return as(userId, "update_tasks", (c) => one(c, `update actions set status = $2::action_status, completion_note = coalesce($3, completion_note),
       completed_at = case when $2 = 'done' then now() else null end, updated_at = now() where id = $1 returning id, status`, [i.taskId, i.status, i.note ?? null]));
 }
 
@@ -41,8 +42,8 @@ export async function replyToMessage(userId: string, input: { messageId: string;
 
 export async function updateMilestone(userId: string, input: { milestoneId: string; status?: string; progress?: number; blocker?: string | null }) {
   const i = z.object({ milestoneId: uuid, status: z.enum(["not_started", "in_progress", "blocked", "done", "cancelled"]).optional(), progress: z.number().int().min(0).max(100).optional(), blocker: z.string().max(500).nullable().optional() }).parse(input);
-  return as(userId, "update_tasks", (c) => one(c, `update milestones set status = coalesce($2, status), progress_pct = coalesce($3, progress_pct),
-      blocker = case when $4::boolean then $5 else blocker end, completed_at = case when $2 = 'done' then current_date else completed_at end, last_update_at = now()
+  return as(userId, "update_tasks", (c) => one(c, `update priority_milestones set status = coalesce($2, status), progress_pct = coalesce($3, progress_pct),
+      blocker = case when $4::boolean then $5 else blocker end, last_update_at = now()
       where id = $1 returning id`, [i.milestoneId, i.status ?? null, i.progress ?? null, i.blocker !== undefined, i.blocker ?? null]));
 }
 
@@ -103,7 +104,7 @@ export async function createUser(userId: string, input: { email: string; name: s
   const i = z.object({ email: z.string().email(), name: z.string().min(2).max(200), role: z.string(), password: z.string().min(12) }).parse(input);
   const { hashPassword } = await import("../auth/password");
   return as(userId, "manage_users", async (c) => {
-    const person = await one<{ id: string }>(c, "select id from people where lower(email) = lower($1)", [i.email]);
+    const person = await one<{ id: string }>(c, "select id from crew_members where lower(email) = lower($1)", [i.email]);
     return one(c, "insert into users(email, name, role, person_id, password_hash) values ($1,$2,$3,$4,$5) returning id", [i.email, i.name, i.role, person?.id ?? null, hashPassword(i.password)]);
   });
 }

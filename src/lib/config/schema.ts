@@ -60,6 +60,13 @@ export const CompanyConfig = z.object({
     horizon: z.string(),
     financialObjectives: z.array(z.object({ kpi: z.string(), label: z.string(), target: z.number(), by: isoDate })),
     operatingModel: z.string(),
+    strategicPositioning: z.string().optional(),
+    marketOpportunity: z.string().optional(),
+    strategicValue: z.string().optional(),
+    assumptions: z.array(z.string()).default([]),
+    targetYear: z.number().int().optional(),
+    targetRevenue: z.number().optional(),
+    baselineRevenue: z.number().optional(),
   }),
   businessModel: z.object({
     model: z.string(),
@@ -70,6 +77,7 @@ export const CompanyConfig = z.object({
   people: z.array(z.object({
     key: z.string(), name: z.string(), title: z.string(), email: z.string().email(),
     department: z.string(), management: z.boolean().default(false),
+    seat: z.string().optional(), responsibilities: z.array(z.string()).default([]), reportsTo: z.string().optional(), avatarColor: z.string().optional(),
   })),
   roles: z.array(z.object({ key: z.string(), name: z.string(), description: z.string(), permissions: z.array(z.string()) })),
   flightPlan: z.array(planItem),

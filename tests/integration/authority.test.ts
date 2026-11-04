@@ -18,12 +18,12 @@ const task = () => ({ title: "Check the thing", detail: "detail", owner_id: owne
 
 describe("the agent role cannot act directly", () => {
   it.each([
-    ["insert into tasks(title) values ('sneaky')"],
+    ["insert into actions(title, owner_id) values ('sneaky', gen_random_uuid())"],
     ["insert into messages(subject, body) values ('x','y')"],
     ["insert into external_outbox(action_id, channel, recipient, body) values (gen_random_uuid(), 'email', 'x', 'y')"],
-    ["update milestones set due_date = '2030-01-01'"],
-    ["update actions set status = 'approved'"],
-    ["insert into actions(agent, chain, category, summary, payload, payload_hash, rationale, mode_applied, status) values ('principal','{principal}','external_communication','x','{}','x','xxxxxxxxxxxx','auto','authorised')"],
+    ["update priority_milestones set due_date = '2030-01-01'"],
+    ["update agent_actions set status = 'approved'"],
+    ["insert into agent_actions(agent, chain, category, summary, payload, payload_hash, rationale, mode_applied, status) values ('principal','{principal}','external_communication','x','{}','x','xxxxxxxxxxxx','auto','authorised')"],
     ["update authority_policies set mode = 'auto'"],
     ["insert into arr_monthly(month, customer_id, product_key, arr_pence) values ('2026-10-01','C0001','analytics',1)"],
     ["select password_hash from users"],
@@ -84,14 +84,14 @@ describe("management approval", () => {
     await expect(ops.decideAction(ceo, { actionId: a.id, decision: "rejected", payloadHash: a.payload_hash })).rejects.toThrow(/reason is required/);
     const r = await ops.decideAction(ceo, { actionId: a.id, decision: "approved", payloadHash: a.payload_hash });
     expect(r!.status).toBe("approved");
-    await expect(q(ownerDb(), "update actions set payload = '{}' where id = $1", [a.id])).rejects.toThrow(/immutable/);
+    await expect(q(ownerDb(), "update agent_actions set payload = '{}' where id = $1", [a.id])).rejects.toThrow(/immutable/);
   });
   it("approved Level 5 actions are handed to a person, never applied by the agent", async () => {
     const a = await requestAction(["principal"], "contract_change", { description: "Serve notice on supplier", owner_id: owner });
     await ops.decideAction(ceo, { actionId: a.id, decision: "approved", payloadHash: a.payload_hash });
     await q(agentDb(), "select begin_action($1,'principal')", [a.id]);
     const t = await one<{ t: string }>(agentDb(), "select effect_handover($1) t", [a.id]);
-    const row = await one<{ title: string; owner_id: string }>(appDb(), "select title, owner_id from tasks where id = $1", [t!.t]);
+    const row = await one<{ title: string; owner_id: string }>(appDb(), "select title, owner_id from actions where id = $1", [t!.t]);
     expect(row!.title).toMatch(/^Approved:/);
     expect(row!.owner_id).toBe(owner);
   });
