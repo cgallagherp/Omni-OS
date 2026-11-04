@@ -9,7 +9,7 @@ export default async function SettingsLayout({ children, params }: { children: R
   if (!ctx.can.admin) redirect(`/c/${slug}`);
   return (
     <div className="fade-in max-w-6xl">
-      <PageHeader eyebrow="Settings" title={`${ctx.company.name} settings`} description="Company profile, operating rules, access and appearance. Only the CEO, company administrators and Omni can change these." />
+      <PageHeader eyebrow="Settings" title={`${ctx.company.name} settings`} description="Company profile, operating rules, access and appearance. Only the CEO and company administrators can change these." />
       <SettingsTabs base={`/c/${slug}/settings`} />
       {children}
     </div>

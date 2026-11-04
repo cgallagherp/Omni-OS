@@ -141,7 +141,6 @@ export async function loadCompanySnapshots(supabase: Supabase, companyIds: strin
   }
 
   return companies.map((company) => {
-    const cid = company.id;
     const fyStart = fiscalYearStart(now, company.fiscal_year_start_month);
     const fiscalYear = fiscalYearOf(now, company.fiscal_year_start_month);
     const companyCrew = crew;

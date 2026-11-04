@@ -31,7 +31,7 @@ export default async function ReportPage({ params }: { params: Promise<{ slug: s
   if (!s) notFound();
   if (kind === "quarterly_board" && fiscalQuarterStart(new Date(`${period}T00:00:00Z`), s.company.fiscal_year_start_month).toISOString().slice(0, 10) !== period) notFound();
 
-  const { data: report } = await ctx.supabase.from("board_reports").select("*, profiles:published_by(full_name)").eq("company_id", cid).eq("kind", kind).eq("period_start", period).maybeSingle();
+  const { data: report } = await ctx.supabase.from("board_reports").select("*").eq("company_id", cid).eq("kind", kind).eq("period_start", period).maybeSingle();
   const published = report?.status === "published";
   const stored = report?.snapshot as unknown as ReportFigures | null;
   const f: ReportFigures = published && stored && "kpis" in stored ? stored : reportFigures(s, kind, period);

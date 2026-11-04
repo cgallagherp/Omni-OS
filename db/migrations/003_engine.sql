@@ -615,7 +615,7 @@ create index audit_log_entity on audit_log (entity_type, entity_id, created_at d
 create function audit() returns trigger language plpgsql security definer set search_path = os, public as $$
 declare
   who text := coalesce(nullif(current_setting('os.actor', true), ''), session_user);
-  uid uuid := case when who like 'user:%' then substring(who from 6)::uuid end;
+  uid uuid := case when who ~ '^user:[0-9a-f-]{36}$' then substring(who from 6)::uuid end;
   o jsonb; n jsonb; diff jsonb := '{}'; k text; eid uuid;
 begin
   if tg_op = 'INSERT' then

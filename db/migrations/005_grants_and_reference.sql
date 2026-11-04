@@ -65,6 +65,8 @@ grant insert, update, delete on companies, company_branding, crew_members, north
 grant insert, update, delete on users, sessions, role_permissions, agents, authority_policies, data_sources, messages, runtime_settings,
   ma_strategy, ma_targets, acquisitions, documents, document_passages, synergies, integration_items, external_outbox to os_app;
 grant insert on signals, runs, events, audit_log to os_app;
+-- management may dismiss a case (status only; the agents own everything else on it)
+grant update (status, resolution, resolved_at, updated_at) on investigations to os_app;
 grant usage on all sequences in schema os to os_app;
 grant execute on function decide_action(uuid, uuid, text, text, text), approve_playbook(uuid, uuid), effective_mode(text[], text) to os_app;
 

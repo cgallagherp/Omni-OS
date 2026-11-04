@@ -108,3 +108,30 @@ export async function createUser(userId: string, input: { email: string; name: s
     return one(c, "insert into users(email, name, role, person_id, password_hash) values ($1,$2,$3,$4,$5) returning id", [i.email, i.name, i.role, person?.id ?? null, hashPassword(i.password)]);
   });
 }
+
+/** Change a user's role. A user cannot change their own role, and the last active administrator keeps theirs. */
+export async function setUserRole(userId: string, input: { targetId: string; role: string }) {
+  const i = z.object({ targetId: uuid, role: z.string().min(1).max(50) }).parse(input);
+  if (i.targetId === userId) throw new PermissionError("You cannot change your own role");
+  return as(userId, "manage_users", async (c) => {
+    const admins = await one<{ n: number }>(c, "select count(*)::int n from users where role = 'owner_admin' and active and id <> $1", [i.targetId]);
+    const cur = await one<{ role: string }>(c, "select role from users where id = $1", [i.targetId]);
+    if (cur?.role === "owner_admin" && i.role !== "owner_admin" && admins!.n === 0) throw new PermissionError("The company needs at least one active administrator");
+    return one(c, "update users set role = $2 where id = $1 returning id", [i.targetId, i.role]);
+  });
+}
+
+/** Deactivate or reactivate a user. Deactivation ends their sessions immediately. */
+export async function setUserActive(userId: string, input: { targetId: string; active: boolean }) {
+  const i = z.object({ targetId: uuid, active: z.boolean() }).parse(input);
+  if (i.targetId === userId) throw new PermissionError("You cannot deactivate yourself");
+  return as(userId, "manage_users", async (c) => {
+    if (!i.active) {
+      const cur = await one<{ role: string }>(c, "select role from users where id = $1", [i.targetId]);
+      const admins = await one<{ n: number }>(c, "select count(*)::int n from users where role = 'owner_admin' and active and id <> $1", [i.targetId]);
+      if (cur?.role === "owner_admin" && admins!.n === 0) throw new PermissionError("The company needs at least one active administrator");
+      await q(c, "delete from sessions where user_id = $1", [i.targetId]);
+    }
+    return one(c, "update users set active = $2 where id = $1 returning id", [i.targetId, i.active]);
+  });
+}

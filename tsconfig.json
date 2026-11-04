@@ -30,5 +30,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "src/_port", "src/app/_legacy-v2"]
+  "exclude": ["node_modules"]
 }

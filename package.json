@@ -12,6 +12,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "db:reset": "tsx scripts/migrate.ts --reset && tsx scripts/seed.ts",
+    "db:types": "tsx scripts/gen-types.ts",
     "setup:admin": "tsx scripts/create-admin.ts",
     "runtime": "tsx scripts/runtime.ts",
     "runtime:tick": "tsx scripts/runtime.ts --once",

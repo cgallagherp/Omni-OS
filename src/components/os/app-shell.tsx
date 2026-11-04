@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   BarChart3,
   Bot,
-  Briefcase,
   Combine,
   TrendingUp,
   Receipt,
@@ -13,8 +12,6 @@ import {
   ShieldCheck,
   CalendarClock,
   CalendarDays,
-  Check,
-  ChevronsUpDown,
   Compass,
   Ear,
   FileText,
@@ -32,7 +29,6 @@ import {
   Sparkles,
   Target,
   Users,
-  Scale,
 } from "lucide-react";
 import { deriveBrandTokens, tokensToStyle, type BrandTokens } from "@/lib/domain/brand";
 import { signOut } from "@/lib/actions/auth";
@@ -152,7 +148,6 @@ function NavLink({ href, label, icon: Icon, active, onNavigate }: { href: string
 function SidebarBody({ viewer, onNavigate }: { viewer: ShellViewer; onNavigate?: () => void }) {
   const pathname = usePathname();
   const current = currentCompany(viewer, pathname);
-  const slug = current?.slug;
   const base = current ? `/c/${current.slug}` : null;
 
   return (

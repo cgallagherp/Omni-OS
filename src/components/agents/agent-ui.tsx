@@ -43,7 +43,12 @@ export function AgentIcon({ agent, className }: { agent: AgentKey; className?: s
 
 const STATUS_VARIANT: Record<string, "on" | "risk" | "off" | "done" | "outline" | "brand" | "none"> = {
   open: "outline",
+  triaged: "outline",
   investigating: "brand",
+  reviewing: "brand",
+  deciding: "brand",
+  acting: "brand",
+  dismissed: "none",
   awaiting_approval: "risk",
   awaiting_response: "done",
   monitoring: "done",

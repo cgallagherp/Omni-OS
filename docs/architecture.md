@@ -10,6 +10,8 @@
             └─────────────────────────────────────────────────────────────┘
 ```
 
+* **Operating model.** Omni OS v1's model (Crew, North Star, Three-Year Outcomes → 12-Month Objectives → 90-Day Priorities with milestones and dependencies, metrics and values, issues, decisions, actions, meetings, Monday scorecards, Board reports, offsites, listening, governance) is the schema (`002_operating_model.sql`, generated from v1 with tenancy removed). The agents read and write the same records people use: KPIs are calculated into `metric_values`, agent tasks are `actions` linked to their case, commitment changes edit `priority_milestones` through the authority gateway.
+* **Interface.** v1's screens (`src/app/(app)/c/[slug]/…`) run on a Supabase-compatible query layer over Postgres (`src/lib/supabase/server.ts`) as the web role; the agent views (Agent Control Centre, approvals, investigations with evidence) sit inside the same shell.
 * **One deployment per company.** No `company_id`, no tenancy, no portfolio, no vendor account. All configuration, evidence, decisions and history live in the company's database.
 * **Three database roles.** `os_app` (people, via the web app), `os_agent` (the runtime), `os_sync` (data loaders). The agent role can read business data and write only its own working records (observations, investigations, commissions, evidence, findings, interventions, outcomes, lessons, runs, events). It cannot write tasks, messages, the outbox, milestones, authority, governed data or the `actions` table. Those change only through security-definer functions.
 
@@ -40,5 +42,16 @@ Per-agent daily budgets, a system daily budget and a monthly budget (`runtime_se
 ## Data (`src/lib/data`, `src/lib/metrics`)
 Governed tables (`customers`, `arr_monthly`, `usage_monthly`, `support_tickets`, `deals`, `cost_ledger`, `budgets`, `headcount_monthly`, `documents`) are written only by connectors (`os_sync`). All financial and operating figures come from pure functions in integer pence (`metrics/revenue.ts`, `metrics/operating.ts`, `metrics/kpis.ts`), so no model computes them. People data is department × month aggregates only.
 
-## Management interface (`src/app/(os)`)
-Overview (discovered / done / to decide), North Star, Flight Plan, Performance with the Monday report (on-track measures in brief; off-track measures with the agents' findings and required actions), Agent activity, the investigation detail (why, commissions, findings with figures rendered from evidence, interventions, actions with authority mode and delegation chain, outcomes, timeline, raw evidence), Decisions, Actions (interventions, tasks, agent requests and replies), Outcomes and lessons, Integration (playbooks with citations, approval, verification), and Settings (agent objectives and enablement, authority matrix, budgets and pause, data-source modes, users).
+## Management interface (`src/app/(app)/c/[slug]`)
+Omni OS v1's interface, running on v2:
+* **Pillars and rhythm.** Blueprint, North Star, Flight Plan, Crew, Mission Control, Monday scorecard, KPIs, Meetings, Issues & Actions, Reporting, Quarterly offsite, Listening, Calendar & governance, First 100 days and Settings (company, users and roles, branding).
+* **Agents.** The Agent Control Centre (`/agents`):
+  * Overview: runtime health, budgets and agent cards.
+  * Investigations, each with why it was opened, commissions, findings with figures rendered from evidence, interventions, actions with authority mode and delegation chain, measured outcomes, timeline and raw evidence.
+  * Approvals: each decision is bound to an exact payload.
+  * Outcomes and lessons, the Activity ledger, and Configuration (runtime, authority matrix, per-agent objectives and budgets, data-source modes).
+  * Agent requests (`/inbox`): messages and agent-created tasks for the signed-in person.
+* **Intelligence.** Revenue Intelligence (ARR bridge with reconciliation, retention, cohorts, segments, customers with renewal-risk components, data quality, definitions, CSV export) and Cost Intelligence (budget vs actual with ledger drill-down, trends, suppliers, cost bridges, people aggregates). Both use deterministic functions in `src/lib/metrics`.
+* **M&A.** Integrations: acquisitions, integration plans and items, playbooks with citations and approval, and source documents. The Assistant drafts from the company's own records.
+
+Agent work appears on the records people already use: marker badges and evidence panels on priorities and KPIs, and agent cases among the exceptions in Mission Control.
