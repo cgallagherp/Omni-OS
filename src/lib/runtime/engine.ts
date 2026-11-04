@@ -125,6 +125,10 @@ export class Runtime {
         const a = await one<{ investigation_id: string | null }>(this.db, "select investigation_id from actions where id = $1", [s.ref]);
         if (a?.investigation_id) touched.add(`act:${a.investigation_id}`);
       }
+      if (s.source === "investigations" && s.kind === "dismissed" && s.data.detector) {
+        // management judged this kind of case not worth pursuing; the Principal learns from it
+        await q(this.db, "insert into detector_stats(detector, dismissed) values ($1,1) on conflict (detector) do update set dismissed = detector_stats.dismissed + 1, updated_at = now()", [s.data.detector]);
+      }
       if (s.source === "manual" && s.kind === "investigate") {
         if (await this.enqueue("monitor", "principal", { dedupe: "monitor", state: { manual: s.data } })) enqueued++;
       }

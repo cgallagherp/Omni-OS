@@ -1,15 +1,17 @@
 // Rule-based reasoner. Every judgment here is a transparent rule over deterministic evidence.
 // It is the offline/test reasoner and the fallback when no model is configured; decisions it
 // makes are labelled "rules" in the ledger. The Claude reasoner implements the same contract.
+import type { z } from "zod";
 import type { AgentKey } from "../../config/schema";
 import type { Business } from "../../data/business";
 import { segmentOf } from "../../data/business";
 import { addMonths } from "../../metrics/revenue";
 import { draftPlaybookFromPassages, type Passage } from "../playbook";
 import type {
-  ActionOut, DecideInput, DecisionOut, FindingOut, InvestigateInput, InvestigationOut, Reasoner, ReflectInput, ReflectOut,
+  ActionOut, DecideInput, DecisionOut, InvestigateInput, InvestigationOut, Reasoner, ReflectInput, ReflectOut,
   ReviewDecision, ReviewInput, ToolCaller, TriageDecision, TriageInput,
 } from "../types";
+import type { FindingOut } from "../types";
 
 const pounds = (n: number) => `£${Math.round(Math.abs(n)).toLocaleString("en-GB")}`;
 const addDays = (d: string, n: number) => new Date(new Date(d).getTime() + n * 86_400_000).toISOString().slice(0, 10);
@@ -54,6 +56,9 @@ export class RulesReasoner implements Reasoner {
         if (related) { decisions.push({ observationId: o.id, disposition: "attach", investigationId: related.inv.id, reason: `${related.share}% of this product's decline comes from ${related.segment} customers already under investigation — same root cause, not a separate case.`, commission: [] }); continue; }
       }
       const prior = i.recentlyResolved.find((x) => x.subject === o.subject);
+      if (prior && !this.worsened(o, prior)) {
+        decisions.push({ observationId: o.id, disposition: "ignore", reason: `Residual of "${prior.title}", resolved ${prior.resolved_at.slice(0, 10)}: the trailing window still shows it, but there is no new deterioration since resolution.`, commission: [] }); continue;
+      }
       if (prior && (prior.status === "escalated" || eff >= 3)) {
         decisions.push({ observationId: o.id, disposition: "reopen", investigationId: prior.id, reason: `Resolved on ${prior.resolved_at.slice(0, 10)} but the condition has returned at severity ${eff}; reopening rather than starting afresh.`, commission: this.commission(o, enabled) });
         openCount++; continue;
@@ -72,6 +77,20 @@ export class RulesReasoner implements Reasoner {
       }
     }
     return { out: { decisions } };
+  }
+
+  /** A resolved case reopens only on new evidence: higher severity, or its key measure worse than when it was resolved. */
+  private worsened(o: Out, prior: TriageInput["recentlyResolved"][number]) {
+    if (prior.status === "escalated") return true;
+    if (o.severity > prior.severity) return true;
+    const base = { ...(prior.baseline ?? {}), ...((prior.baseline?.latest as Out) ?? {}) } as Out;
+    for (const k of ["latestPence", "arrPence", "variancePence", "coverage", "customers"]) {
+      const now = o.materiality?.[k], then = base[k];
+      if (typeof now !== "number" || typeof then !== "number") continue;
+      const worse = k === "latestPence" || k === "coverage" ? now < then * 0.98 : now > then * 1.1;
+      return worse;
+    }
+    return false;
   }
 
   private commission(o: Out, enabled: Set<AgentKey>) {
@@ -99,7 +118,7 @@ export class RulesReasoner implements Reasoner {
   // ----------------------------------------------------------------------------------- investigate
   async investigate(i: InvestigateInput, t: ToolCaller) {
     const o = (i.observation ?? {}) as Out;
-    const f: FindingOut[] = [];
+    const f: z.input<typeof FindingOut>[] = [];
     const requests: InvestigationOut["requests"] = [];
     let summary = "";
     let playbook: unknown;

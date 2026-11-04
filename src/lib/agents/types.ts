@@ -44,7 +44,7 @@ export function assessmentGuard(payload: unknown): string | null {
 export interface TriageInput {
   observations: (Observation & { id: string })[];
   open: { id: string; subject: string; title: string; status: string; severity: number; domain: string }[];
-  recentlyResolved: { id: string; subject: string; title: string; resolution: string | null; resolved_at: string; status: string }[];
+  recentlyResolved: { id: string; subject: string; title: string; resolution: string | null; resolved_at: string; status: string; severity: number; baseline: Record<string, unknown> }[];
   detectorStats: Record<string, { opened: number; confirmed: number; dismissed: number; succeeded: number; failed: number; severity_adjustment: number }>;
   specialists: { key: AgentKey; remit: string; enabled: boolean; handles: string[] }[];
   northStar: { vision: string; destination: string; objectives: string[] };
@@ -159,9 +159,10 @@ export interface Usage { model: string | null; inputTokens: number; outputTokens
 
 export interface Reasoner {
   kind: "rules" | "claude" | "claude_code";
-  triage(i: TriageInput): Promise<{ out: TriageDecision; usage?: Usage }>;
-  investigate(i: InvestigateInput, tools: ToolCaller): Promise<{ out: InvestigationOut; usage?: Usage }>;
-  review(i: ReviewInput): Promise<{ out: ReviewDecision; usage?: Usage }>;
-  decide(i: DecideInput): Promise<{ out: DecisionOut; usage?: Usage }>;
-  reflect(i: ReflectInput): Promise<{ out: ReflectOut; usage?: Usage }>;
+  triage(i: TriageInput): Promise<{ out: z.input<typeof TriageDecision>; usage?: Usage }>;
+  // outputs are the schemas' *input* types: the runtime parses (and so validates) every one
+  investigate(i: InvestigateInput, tools: ToolCaller): Promise<{ out: z.input<typeof InvestigationOut>; usage?: Usage }>;
+  review(i: ReviewInput): Promise<{ out: z.input<typeof ReviewDecision>; usage?: Usage }>;
+  decide(i: DecideInput): Promise<{ out: z.input<typeof DecisionOut>; usage?: Usage }>;
+  reflect(i: ReflectInput): Promise<{ out: z.input<typeof ReflectOut>; usage?: Usage }>;
 }

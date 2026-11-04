@@ -13,7 +13,7 @@ import { TOOL_MAP } from "../agents/tools";
 import { checkFinding } from "../agents/grounding";
 import { validatePlaybook, type Passage } from "../agents/playbook";
 import { measure, verdict, ExpectedOutcome, type MeasureExtra } from "../agents/measures";
-import { assessmentGuard, InvestigationOut, PAYLOADS, type Category, type FindingOut, type Reasoner, type Usage } from "../agents/types";
+import { assessmentGuard, DecisionOut, InvestigationOut, ReflectOut, ReviewDecision, TriageDecision, PAYLOADS, type Category, type FindingOut, type Reasoner, type Usage } from "../agents/types";
 import type { Runtime } from "./engine";
 
 export interface StepContext {
@@ -115,19 +115,20 @@ const monitor: Step = async (c) => {
   if (budget) return budget;
 
   const open = await q<{ id: string; subject: string; title: string; status: string; severity: number; domain: string }>(c.db, "select id, subject, title, status, severity, domain from investigations where status not in ('resolved','dismissed')");
-  const resolved = await q<{ id: string; subject: string; title: string; resolution: string | null; resolved_at: string; status: string }>(c.db,
-    "select distinct on (subject) id, subject, title, resolution, coalesce(resolved_at, updated_at)::text resolved_at, status from investigations where status in ('resolved','escalated') and coalesce(resolved_at, updated_at) > $1 order by subject, updated_at desc", [addDays(c.now, -90)]);
+  const resolved = await q<{ id: string; subject: string; title: string; resolution: string | null; resolved_at: string; status: string; severity: number; baseline: Record<string, unknown> }>(c.db,
+    "select distinct on (subject) id, subject, title, resolution, coalesce(resolved_at, updated_at)::text resolved_at, status, severity, baseline from investigations where status in ('resolved','escalated') and coalesce(resolved_at, updated_at) > $1 order by subject, updated_at desc", [addDays(c.now, -90)]);
   const stats = Object.fromEntries((await q<{ detector: string; opened: number; confirmed: number; dismissed: number; succeeded: number; failed: number; severity_adjustment: number }>(c.db, "select * from detector_stats")).map((s) => [s.detector, s]));
   const ns = await one<{ vision: string; destination: string }>(c.db, "select vision, destination from north_star");
   const principal = await agentRow(c, "principal");
   const enabled = await enabledSpecialists(c);
-  const { out, usage } = await c.reasoner.triage({
+  const { out: rawTriage, usage } = await c.reasoner.triage({
     observations: fresh, open, recentlyResolved: resolved, detectorStats: stats,
     specialists: SPECIALISTS.map((s) => ({ key: s.key, remit: s.remit, enabled: enabled.includes(s.key), handles: s.handles })),
     northStar: { vision: ns?.vision ?? "", destination: ns?.destination ?? "", objectives: principal?.objectives ?? [] },
     lessons: await lessons(c, [...new Set(fresh.map((o) => o.detector))]), b, capacity: CAPACITY,
   });
   await recordUsage(c, "principal", usage);
+  const out = TriageDecision.parse(rawTriage);
   const openedNow = new Map<string, string>(); // observation id → investigation id
   const ordered = [...out.decisions].sort((a, z) => Number(a.disposition === "attach") - Number(z.disposition === "attach"));
   for (const d of ordered) {
@@ -257,12 +258,13 @@ const review: Step = async (c) => {
   const requests = (await q<{ to_agent: string; requests: { agent: AgentKey; question: string; reason: string }[] }>(c.db,
     "select to_agent, requests from commissions where investigation_id = $1 and round = $2 and status = 'done'", [invId, round])).flatMap((r) => r.requests.map((x) => ({ ...x, from: r.to_agent })));
   const commissioned = (await q<{ to_agent: AgentKey }>(c.db, "select distinct to_agent from commissions where investigation_id = $1", [invId])).map((r) => r.to_agent);
-  const { out, usage } = await c.reasoner.review({
+  const { out: rawReview, usage } = await c.reasoner.review({
     investigation: inv, round,
     findings: pending.map((f) => { const g = checkFinding({ kind: f.kind, statement: f.statement, evidenceIds: f.evidence_ids, figures: f.figures, confidence: f.confidence }, evidence); return { id: f.id, agent: f.agent, kind: f.kind, statement: f.statement, evidenceIds: f.evidence_ids, confidence: f.confidence, grounded: g.ok, groundingNote: g.notes.join("; ") || undefined }; }),
     requests, enabledSpecialists: await enabledSpecialists(c), commissionedAgents: commissioned,
   });
   await recordUsage(c, "principal", usage);
+  const out = ReviewDecision.parse(rawReview);
   for (const r of out.reviews) {
     if (!pending.some((p) => p.id === r.findingId)) continue;
     await q(c.db, "update findings set review = $2, review_note = $3 where id = $1", [r.findingId, r.review, r.note]);
@@ -312,12 +314,13 @@ const decide: Step = async (c) => {
   }
   const previousOutcomes = await q<{ intervention: string; verdict: string }>(c.db,
     "select v.title intervention, o.verdict from outcomes o join interventions v on v.id = o.intervention_id where v.investigation_id = $1 order by o.measured_at", [invId]);
-  const { out, usage } = await c.reasoner.decide({
+  const { out: rawDecision, usage } = await c.reasoner.decide({
     investigation: { id: inv.id, title: inv.title, subject: inv.subject, domain: inv.domain, baseline: inv.baseline, reopenCount: inv.reopen_count },
     findings: findings.map((f) => ({ id: f.id, agent: f.agent, kind: f.kind, statement: f.statement, evidenceIds: f.evidence_ids })),
     evidence, people: b.people, authority, previousOutcomes, lessons: await lessons(c, [inv.domain, String(inv.baseline.detector ?? "")]), b,
   });
   await recordUsage(c, "principal", usage);
+  const out = DecisionOut.parse(rawDecision);
   const people = new Set(b.people.map((p) => p.id));
   let created = 0;
   for (const iv of out.interventions) {
@@ -504,11 +507,12 @@ const learn: Step = async (c) => {
   const findings = await q<{ agent: string; kind: string; statement: string; review: string }>(c.db, "select agent, kind, statement, review from findings where investigation_id = $1", [invId]);
   const ivs = await q<{ id: string; title: string; status: string }>(c.db, "select id, title, status from interventions where investigation_id = $1", [invId]);
   const outcomes = await q<{ intervention_id: string; verdict: string; actual: number | null; target: number | null }>(c.db, "select intervention_id, verdict, actual, target from outcomes o join interventions v on v.id = o.intervention_id where v.investigation_id = $1 order by measured_at", [invId]);
-  const { out, usage } = await c.reasoner.reflect({
+  const { out: rawReflect, usage } = await c.reasoner.reflect({
     investigation: { id: inv.id, title: inv.title, subject: inv.subject, domain: inv.domain, detector: String(inv.baseline.detector ?? "") || null, status: inv.status, reopenCount: inv.reopen_count },
     findings, interventions: ivs.map((v) => ({ title: v.title, status: v.status, outcomes: outcomes.filter((o) => o.intervention_id === v.id) })),
   });
   await recordUsage(c, "principal", usage);
+  const out = ReflectOut.parse(rawReflect);
   for (const l of out.lessons) {
     await q(c.db, "insert into lessons(investigation_id, agent, scope, lesson, adjustment) values ($1,'principal',$2,$3,$4)", [invId, l.scope, l.lesson, l.adjustment]);
     await event(c, "lesson", `Lesson: ${l.lesson}`, l, invId, "principal");
