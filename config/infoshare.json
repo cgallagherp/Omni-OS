@@ -1,0 +1,1031 @@
+{
+  "provenance": "Identity, vision and mission adapted from the public Infoshare+ case study (July 2026). Values, Flight Plan, KPI targets, people and thresholds are DRAFT placeholders for Infoshare+ management to confirm or replace in Settings. People are fictional role-holders. All business data in this instance is SIMULATED until live read-only connections are approved.",
+  "company": {
+    "name": "Infoshare+",
+    "legalName": "Infoshare+ Limited",
+    "sector": "UK public-sector data and software (govtech)",
+    "description": "Provider of mission-critical data and software solutions to the public sector: local government, policing and social housing. A buy-and-build platform of complementary systems of record and end-point solutions, each with its own brand, on a single operational platform.",
+    "currency": "GBP",
+    "fiscalYearStartMonth": 4,
+    "timezone": "Europe/London"
+  },
+  "branding": {
+    "primary": "#0B5C8E",
+    "secondary": "#1B2A3A",
+    "accent": "#16A39A",
+    "logoText": "Infoshare+"
+  },
+  "northStar": {
+    "vision": "Supporting the public sector to deliver critical services to citizens more efficiently.",
+    "mission": "Provide mission-critical data and software that help local government, policing and social housing improve service efficiency, data accuracy, asset management and performance benchmarking.",
+    "values": [
+      {
+        "name": "Public service first",
+        "description": "We judge our work by the difference it makes to the services citizens rely on. (Draft — confirm with management.)"
+      },
+      {
+        "name": "Trusted with data",
+        "description": "Accuracy, security and transparency in everything we hold for our customers. (Draft — confirm with management.)"
+      },
+      {
+        "name": "Better together",
+        "description": "Many products, one company: we share customers, knowledge and a single back office. (Draft — confirm with management.)"
+      },
+      {
+        "name": "Deliver every week",
+        "description": "Focus on less and finish what we commit to. (Draft — confirm with management.)"
+      }
+    ],
+    "destination": "The leading mid-market vertical software platform for UK local public services: high recurring revenue, strong retention and cross-sell across a growing family of complementary products, run on one operational platform.",
+    "horizon": "FY2028/29",
+    "financialObjectives": [
+      {
+        "kpi": "arr",
+        "label": "Annual recurring revenue",
+        "target": 25000000,
+        "by": "2029-03-31"
+      },
+      {
+        "kpi": "nrr",
+        "label": "Net revenue retention",
+        "target": 106,
+        "by": "2027-03-31"
+      },
+      {
+        "kpi": "grr",
+        "label": "Gross revenue retention",
+        "target": 94,
+        "by": "2027-03-31"
+      }
+    ],
+    "operatingModel": "Each acquired product keeps its brand and customer relationships; finance, billing, people, hosting and customer success run as one shared platform. Growth comes from retention and cross-sell (organic), AI-enhanced products, and complementary acquisitions."
+  },
+  "businessModel": {
+    "model": "B2G recurring software and data subscriptions with annual renewals",
+    "revenueStreams": [
+      "Annual software subscriptions",
+      "Data services",
+      "Implementation and professional services"
+    ],
+    "segments": [
+      {
+        "key": "local_authority",
+        "name": "Local authorities",
+        "description": "County, district, unitary and metropolitan councils"
+      },
+      {
+        "key": "policing",
+        "name": "Policing",
+        "description": "Police forces and policing bodies"
+      },
+      {
+        "key": "social_housing",
+        "name": "Social housing",
+        "description": "Housing associations and ALMOs"
+      },
+      {
+        "key": "central_other",
+        "name": "Central government and other",
+        "description": "Central bodies, fire, health and others"
+      }
+    ],
+    "products": [
+      {
+        "key": "data_matching",
+        "name": "Data Quality & Matching",
+        "family": "Data"
+      },
+      {
+        "key": "asset_management",
+        "name": "Asset Management",
+        "family": "Systems of record"
+      },
+      {
+        "key": "benchmarking",
+        "name": "Benchmarking & Statistics",
+        "family": "Data"
+      },
+      {
+        "key": "housing",
+        "name": "Housing Management",
+        "family": "Systems of record"
+      },
+      {
+        "key": "policing_share",
+        "name": "Policing Information Sharing",
+        "family": "End-point"
+      },
+      {
+        "key": "analytics",
+        "name": "Analytics (acquired)",
+        "family": "Data"
+      }
+    ]
+  },
+  "people": [
+    {
+      "key": "ceo",
+      "name": "Jordan Hale",
+      "title": "Chief Executive Officer",
+      "email": "ceo@infoshare.example",
+      "department": "Leadership",
+      "management": true
+    },
+    {
+      "key": "cfo",
+      "name": "Priya Nair",
+      "title": "Chief Financial Officer",
+      "email": "cfo@infoshare.example",
+      "department": "Finance",
+      "management": true
+    },
+    {
+      "key": "cro",
+      "name": "Sam Whitfield",
+      "title": "Chief Revenue Officer",
+      "email": "cro@infoshare.example",
+      "department": "Sales",
+      "management": true
+    },
+    {
+      "key": "coo",
+      "name": "Morgan Ellis",
+      "title": "Chief Operating Officer",
+      "email": "coo@infoshare.example",
+      "department": "Operations",
+      "management": true
+    },
+    {
+      "key": "cto",
+      "name": "Alex Okafor",
+      "title": "Chief Technology Officer",
+      "email": "cto@infoshare.example",
+      "department": "Engineering",
+      "management": true
+    },
+    {
+      "key": "cs_head",
+      "name": "Rhiannon Price",
+      "title": "Head of Customer Success",
+      "email": "cs@infoshare.example",
+      "department": "Customer Success",
+      "management": true
+    },
+    {
+      "key": "ma_head",
+      "name": "Daniel Brooks",
+      "title": "Head of Corporate Development",
+      "email": "corpdev@infoshare.example",
+      "department": "Corporate Development",
+      "management": true
+    },
+    {
+      "key": "integration_lead",
+      "name": "Hannah Cole",
+      "title": "Integration Director",
+      "email": "integration@infoshare.example",
+      "department": "Operations",
+      "management": true
+    },
+    {
+      "key": "fin_manager",
+      "name": "Tom Reilly",
+      "title": "Group Financial Controller",
+      "email": "finance@infoshare.example",
+      "department": "Finance",
+      "management": false
+    },
+    {
+      "key": "eng_manager",
+      "name": "Leah Turner",
+      "title": "Head of Platform Engineering",
+      "email": "platform@infoshare.example",
+      "department": "Engineering",
+      "management": false
+    },
+    {
+      "key": "am_public",
+      "name": "Chris Dunne",
+      "title": "Account Director, Local Government",
+      "email": "am.lg@infoshare.example",
+      "department": "Sales",
+      "management": false
+    },
+    {
+      "key": "am_police",
+      "name": "Fatima Shah",
+      "title": "Account Director, Policing",
+      "email": "am.police@infoshare.example",
+      "department": "Sales",
+      "management": false
+    },
+    {
+      "key": "am_housing",
+      "name": "Owen Lloyd",
+      "title": "Account Director, Housing",
+      "email": "am.housing@infoshare.example",
+      "department": "Sales",
+      "management": false
+    },
+    {
+      "key": "csm_1",
+      "name": "Grace Kim",
+      "title": "Customer Success Manager",
+      "email": "csm1@infoshare.example",
+      "department": "Customer Success",
+      "management": false
+    },
+    {
+      "key": "csm_2",
+      "name": "Ben Adeyemi",
+      "title": "Customer Success Manager",
+      "email": "csm2@infoshare.example",
+      "department": "Customer Success",
+      "management": false
+    },
+    {
+      "key": "procurement",
+      "name": "Nadia Rossi",
+      "title": "Procurement Lead",
+      "email": "procurement@infoshare.example",
+      "department": "Finance",
+      "management": false
+    }
+  ],
+  "roles": [
+    {
+      "key": "owner_admin",
+      "name": "Administrator",
+      "description": "Company administrator: users, integrations, agent configuration and authority.",
+      "permissions": [
+        "view",
+        "view_finance",
+        "update_tasks",
+        "edit_strategy",
+        "approve_actions",
+        "configure_agents",
+        "configure_authority",
+        "manage_users",
+        "manage_integrations",
+        "approve_integration",
+        "run_investigation"
+      ]
+    },
+    {
+      "key": "ceo",
+      "name": "CEO",
+      "description": "Chief Executive: approves consequential agent actions and controls agent authority.",
+      "permissions": [
+        "view",
+        "view_finance",
+        "update_tasks",
+        "edit_strategy",
+        "approve_actions",
+        "configure_agents",
+        "configure_authority",
+        "approve_integration",
+        "run_investigation"
+      ]
+    },
+    {
+      "key": "executive",
+      "name": "Executive",
+      "description": "Executive team member: sees performance, approves within their category rights, updates work.",
+      "permissions": [
+        "view",
+        "view_finance",
+        "update_tasks",
+        "approve_actions",
+        "run_investigation"
+      ]
+    },
+    {
+      "key": "manager",
+      "name": "Manager",
+      "description": "Owns tasks and milestones; replies to agent follow-ups.",
+      "permissions": [
+        "view",
+        "update_tasks"
+      ]
+    },
+    {
+      "key": "viewer",
+      "name": "Viewer",
+      "description": "Read-only access to strategy and operating activity (no customer-level financials).",
+      "permissions": [
+        "view"
+      ]
+    }
+  ],
+  "flightPlan": [
+    {
+      "key": "o_growth",
+      "kind": "outcome",
+      "title": "Grow to £25m ARR with best-in-class retention",
+      "owner": "ceo",
+      "measure": "ARR £25m; NRR ≥ 106%",
+      "kpi": "arr",
+      "due": "2029-03-31",
+      "status": "on_track"
+    },
+    {
+      "key": "o_platform",
+      "kind": "outcome",
+      "title": "One operational platform behind every product",
+      "owner": "coo",
+      "measure": "Single finance, billing, hosting and customer-success platform",
+      "due": "2028-03-31",
+      "status": "on_track"
+    },
+    {
+      "key": "o_ai",
+      "kind": "outcome",
+      "title": "AI-enhanced products driving organic growth",
+      "owner": "cto",
+      "measure": "AI capabilities live in three product families",
+      "due": "2028-09-30",
+      "status": "on_track"
+    },
+    {
+      "key": "o_buildout",
+      "kind": "outcome",
+      "title": "Disciplined buy-and-build",
+      "owner": "ma_head",
+      "measure": "Complementary acquisitions integrated within 12 months",
+      "due": "2029-03-31",
+      "status": "on_track"
+    },
+    {
+      "key": "y_retention",
+      "kind": "objective",
+      "parent": "o_growth",
+      "title": "Lift net revenue retention to 106%",
+      "owner": "cro",
+      "kpi": "nrr",
+      "due": "2027-03-31",
+      "status": "at_risk"
+    },
+    {
+      "key": "y_backoffice",
+      "kind": "objective",
+      "parent": "o_platform",
+      "title": "Single back office for all acquired businesses",
+      "owner": "coo",
+      "due": "2027-03-31",
+      "status": "on_track"
+    },
+    {
+      "key": "y_cost",
+      "kind": "objective",
+      "parent": "o_platform",
+      "title": "Operating costs within budget while scaling",
+      "owner": "cfo",
+      "kpi": "opex_vs_budget",
+      "due": "2027-03-31",
+      "status": "on_track"
+    },
+    {
+      "key": "y_ai",
+      "kind": "objective",
+      "parent": "o_ai",
+      "title": "Ship AI-assisted matching to all Data Quality customers",
+      "owner": "cto",
+      "due": "2027-03-31",
+      "status": "on_track"
+    },
+    {
+      "key": "y_integrate",
+      "kind": "objective",
+      "parent": "o_buildout",
+      "title": "Integrate Fernwood Analytics within 12 months",
+      "owner": "integration_lead",
+      "due": "2027-09-01",
+      "status": "on_track"
+    },
+    {
+      "key": "p_billing",
+      "kind": "priority",
+      "parent": "y_backoffice",
+      "title": "Unify finance and billing across acquired entities",
+      "owner": "coo",
+      "measure": "Three acquired entities billed from the unified platform; first single month-end close",
+      "start": "2026-07-01",
+      "due": "2026-12-31",
+      "status": "on_track",
+      "milestones": [
+        {
+          "key": "m_migration_tooling",
+          "title": "Data migration tooling for acquired ledgers",
+          "owner": "eng_manager",
+          "due": "2026-10-10",
+          "status": "blocked",
+          "progress": 60,
+          "blocker": "Waiting for read access to two acquired entities' legacy billing databases",
+          "lastUpdate": "2026-09-30"
+        },
+        {
+          "key": "m_billing_migration",
+          "title": "Migrate three acquired entities onto unified billing",
+          "owner": "fin_manager",
+          "due": "2026-10-24",
+          "status": "in_progress",
+          "progress": 35,
+          "dependsOn": [
+            "m_migration_tooling"
+          ],
+          "lastUpdate": "2026-10-06"
+        },
+        {
+          "key": "m_single_close",
+          "title": "First single month-end close",
+          "owner": "cfo",
+          "due": "2026-12-05",
+          "status": "not_started",
+          "dependsOn": [
+            "m_billing_migration"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "p_renewals",
+      "kind": "priority",
+      "parent": "y_retention",
+      "title": "Renewal health programme for top 60 accounts",
+      "owner": "cs_head",
+      "measure": "Every top-60 account with a renewal in 120 days has a health plan",
+      "start": "2026-10-01",
+      "due": "2026-12-31",
+      "status": "on_track",
+      "milestones": [
+        {
+          "key": "m_health_score",
+          "title": "Account health score live in CRM",
+          "owner": "cs_head",
+          "due": "2026-10-31",
+          "status": "done",
+          "progress": 100,
+          "lastUpdate": "2026-10-28"
+        },
+        {
+          "key": "m_health_plans",
+          "title": "Health plans agreed for renewals due before March",
+          "owner": "cs_head",
+          "due": "2026-12-15",
+          "status": "in_progress",
+          "progress": 30,
+          "lastUpdate": "2026-10-29"
+        }
+      ]
+    },
+    {
+      "key": "p_ai_matching",
+      "kind": "priority",
+      "parent": "y_ai",
+      "title": "AI-assisted matching general availability",
+      "owner": "cto",
+      "start": "2026-09-01",
+      "due": "2026-12-20",
+      "status": "on_track",
+      "milestones": [
+        {
+          "key": "m_ai_beta",
+          "title": "Beta with five councils",
+          "owner": "cto",
+          "due": "2026-10-20",
+          "status": "done",
+          "progress": 100,
+          "lastUpdate": "2026-10-19"
+        },
+        {
+          "key": "m_ai_ga",
+          "title": "General availability release",
+          "owner": "eng_manager",
+          "due": "2026-12-15",
+          "status": "in_progress",
+          "progress": 40,
+          "lastUpdate": "2026-10-30"
+        }
+      ]
+    },
+    {
+      "key": "p_hosting",
+      "kind": "priority",
+      "parent": "y_cost",
+      "title": "Consolidate hosting onto one platform",
+      "owner": "cto",
+      "start": "2026-09-01",
+      "due": "2027-01-31",
+      "status": "on_track",
+      "milestones": [
+        {
+          "key": "m_hosting_inventory",
+          "title": "Inventory of all acquired environments",
+          "owner": "eng_manager",
+          "due": "2026-11-20",
+          "status": "in_progress",
+          "progress": 50,
+          "lastUpdate": "2026-10-27"
+        }
+      ]
+    },
+    {
+      "key": "p_fernwood",
+      "kind": "priority",
+      "parent": "y_integrate",
+      "title": "Fernwood Analytics first 100 days",
+      "owner": "integration_lead",
+      "start": "2026-09-01",
+      "due": "2026-12-10",
+      "status": "on_track"
+    }
+  ],
+  "kpis": [
+    {
+      "key": "arr",
+      "name": "ARR",
+      "domain": "revenue",
+      "unit": "gbp",
+      "direction": "higher",
+      "calc": "revenue.arr",
+      "target": 16900000,
+      "tolerancePct": 2,
+      "owner": "cro",
+      "definition": "Annualised contracted recurring revenue at month end (sum of customer × product ARR from billing). Excludes services."
+    },
+    {
+      "key": "nrr",
+      "name": "Net revenue retention (12m)",
+      "domain": "revenue",
+      "unit": "pct",
+      "direction": "higher",
+      "calc": "revenue.nrr_12m",
+      "target": 105,
+      "tolerancePct": 2,
+      "owner": "cro",
+      "definition": "ARR today from customers who were customers 12 months ago, divided by their ARR 12 months ago. Includes expansion, contraction and churn; excludes new customers."
+    },
+    {
+      "key": "grr",
+      "name": "Gross revenue retention (12m)",
+      "domain": "revenue",
+      "unit": "pct",
+      "direction": "higher",
+      "calc": "revenue.grr_12m",
+      "target": 93,
+      "tolerancePct": 2,
+      "owner": "cro",
+      "definition": "As NRR but each customer's ARR is capped at its starting value (expansion excluded)."
+    },
+    {
+      "key": "arr_at_risk",
+      "name": "Renewal ARR at high risk (120 days)",
+      "domain": "retention",
+      "unit": "gbp",
+      "direction": "lower",
+      "calc": "retention.arr_at_risk",
+      "target": 400000,
+      "tolerancePct": 25,
+      "owner": "cs_head",
+      "definition": "ARR of customers renewing within 120 days whose deterministic renewal-risk score is at or above the configured threshold."
+    },
+    {
+      "key": "opex_vs_budget",
+      "name": "Operating cost vs budget",
+      "domain": "cost",
+      "unit": "pct",
+      "direction": "lower",
+      "calc": "cost.opex_vs_budget",
+      "target": 100,
+      "tolerancePct": 3,
+      "owner": "cfo",
+      "definition": "Month operating cost (ledger) as a percentage of budget for the month."
+    },
+    {
+      "key": "hosting_cost",
+      "name": "Hosting cost (month)",
+      "domain": "cost",
+      "unit": "gbp",
+      "direction": "lower",
+      "calc": "cost.hosting_month",
+      "target": 92000,
+      "tolerancePct": 8,
+      "owner": "cto",
+      "definition": "Ledger cost in the hosting category for the month, all cost centres."
+    },
+    {
+      "key": "arr_per_fte",
+      "name": "ARR per FTE",
+      "domain": "cost",
+      "unit": "gbp",
+      "direction": "higher",
+      "calc": "cost.arr_per_fte",
+      "target": 68000,
+      "tolerancePct": 5,
+      "owner": "cfo",
+      "definition": "Month-end ARR divided by total FTE (aggregated headcount)."
+    },
+    {
+      "key": "milestones_on_time",
+      "name": "Flight Plan milestones on time",
+      "domain": "execution",
+      "unit": "pct",
+      "direction": "higher",
+      "calc": "execution.milestones_on_time",
+      "target": 85,
+      "tolerancePct": 10,
+      "owner": "coo",
+      "definition": "Share of open or recently due milestones that are done by, or not yet past, their due date."
+    },
+    {
+      "key": "pipeline_coverage",
+      "name": "Next-quarter new business pipeline coverage",
+      "domain": "commercial",
+      "unit": "ratio",
+      "direction": "higher",
+      "calc": "commercial.pipeline_coverage",
+      "target": 3,
+      "tolerancePct": 15,
+      "owner": "cro",
+      "definition": "Open new/cross-sell/upsell pipeline closing in the next 90 days divided by the quarterly new-ARR target (£450k)."
+    },
+    {
+      "key": "integration_overdue",
+      "name": "Integration items overdue",
+      "domain": "integration",
+      "unit": "count",
+      "direction": "lower",
+      "calc": "integration.items_overdue",
+      "target": 0,
+      "tolerancePct": 2,
+      "owner": "integration_lead",
+      "definition": "Approved integration plan items past due and not done (all active acquisitions). Tolerance is an absolute count when the target is zero."
+    }
+  ],
+  "agents": [
+    {
+      "key": "principal",
+      "objectives": [
+        "Keep the company on course for the North Star and the current Flight Plan.",
+        "Investigate only material issues; prefer depth over breadth.",
+        "Turn every confirmed problem into an owned intervention with a measurable expected outcome, and check whether it worked."
+      ],
+      "dataDomains": [
+        "revenue",
+        "retention",
+        "cost",
+        "people",
+        "execution",
+        "commercial",
+        "ma",
+        "integration",
+        "strategy"
+      ],
+      "effort": "high",
+      "dailyBudgetPence": 4000
+    },
+    {
+      "key": "ceo",
+      "objectives": [
+        "Detect drift between the Flight Plan and actual performance.",
+        "Flag priorities whose KPIs are off track while the plan says on track."
+      ],
+      "dataDomains": [
+        "strategy",
+        "execution",
+        "revenue",
+        "cost"
+      ]
+    },
+    {
+      "key": "commercial",
+      "objectives": [
+        "Protect next-quarter pipeline coverage of at least 3x.",
+        "Grow cross-sell into existing local-authority customers."
+      ],
+      "dataDomains": [
+        "commercial",
+        "revenue",
+        "retention"
+      ]
+    },
+    {
+      "key": "execution",
+      "objectives": [
+        "Every Flight Plan milestone has a current update and an owner who is unblocked.",
+        "Escalate slippage that threatens a 90-day priority."
+      ],
+      "dataDomains": [
+        "execution",
+        "strategy"
+      ]
+    },
+    {
+      "key": "ma",
+      "objectives": [
+        "Keep the acquisition pipeline aligned with the agreed thesis and moving.",
+        "Never record a target's financials unless they come from a source."
+      ],
+      "dataDomains": [
+        "ma",
+        "strategy"
+      ]
+    },
+    {
+      "key": "integration",
+      "objectives": [
+        "Deliver each acquisition's agreed integration plan on time.",
+        "Count synergies only when verified."
+      ],
+      "dataDomains": [
+        "integration",
+        "ma",
+        "execution"
+      ]
+    },
+    {
+      "key": "retention",
+      "objectives": [
+        "No renewal at risk without an agreed health plan at least 90 days out.",
+        "Reduce ARR at high renewal risk below £400k."
+      ],
+      "dataDomains": [
+        "retention",
+        "revenue",
+        "commercial"
+      ]
+    },
+    {
+      "key": "revenue",
+      "objectives": [
+        "Explain every material ARR movement by segment, product and customer.",
+        "Protect NRR of at least 105%."
+      ],
+      "dataDomains": [
+        "revenue",
+        "retention"
+      ]
+    },
+    {
+      "key": "cost",
+      "objectives": [
+        "Keep operating cost within budget.",
+        "Identify cost created by acquisitions that the shared platform should remove."
+      ],
+      "dataDomains": [
+        "cost",
+        "people"
+      ]
+    }
+  ],
+  "authority": [
+    {
+      "agent": "*",
+      "category": "record_findings",
+      "mode": "auto"
+    },
+    {
+      "agent": "*",
+      "category": "commission_investigation",
+      "mode": "auto"
+    },
+    {
+      "agent": "*",
+      "category": "internal_task",
+      "mode": "auto",
+      "limits": {
+        "maxPerDay": 20
+      }
+    },
+    {
+      "agent": "*",
+      "category": "internal_message",
+      "mode": "auto",
+      "limits": {
+        "maxPerDay": 30
+      }
+    },
+    {
+      "agent": "*",
+      "category": "escalation",
+      "mode": "auto",
+      "limits": {
+        "maxPerDay": 5
+      }
+    },
+    {
+      "agent": "*",
+      "category": "management_report",
+      "mode": "auto"
+    },
+    {
+      "agent": "*",
+      "category": "pipeline_update",
+      "mode": "off"
+    },
+    {
+      "agent": "ma",
+      "category": "pipeline_update",
+      "mode": "auto",
+      "limits": {
+        "maxPerDay": 5
+      }
+    },
+    {
+      "agent": "principal",
+      "category": "pipeline_update",
+      "mode": "auto"
+    },
+    {
+      "agent": "*",
+      "category": "crm_internal_task",
+      "mode": "approval"
+    },
+    {
+      "agent": "*",
+      "category": "external_communication",
+      "mode": "approval"
+    },
+    {
+      "agent": "*",
+      "category": "commercial_concession",
+      "mode": "approval"
+    },
+    {
+      "agent": "*",
+      "category": "pricing_change",
+      "mode": "approval"
+    },
+    {
+      "agent": "*",
+      "category": "financial_commitment",
+      "mode": "approval"
+    },
+    {
+      "agent": "*",
+      "category": "contract_change",
+      "mode": "approval"
+    },
+    {
+      "agent": "*",
+      "category": "strategy_change",
+      "mode": "approval"
+    },
+    {
+      "agent": "*",
+      "category": "personnel_decision",
+      "mode": "off"
+    },
+    {
+      "agent": "*",
+      "category": "record_change",
+      "mode": "approval"
+    }
+  ],
+  "dataSources": [
+    {
+      "key": "hubspot_crm",
+      "name": "HubSpot CRM",
+      "provider": "hubspot",
+      "domains": [
+        "commercial",
+        "retention"
+      ],
+      "mode": "simulated",
+      "config": {
+        "objects": [
+          "companies",
+          "deals",
+          "tasks"
+        ]
+      }
+    },
+    {
+      "key": "hubspot_service",
+      "name": "HubSpot Service Hub",
+      "provider": "hubspot",
+      "domains": [
+        "retention"
+      ],
+      "mode": "simulated",
+      "config": {
+        "objects": [
+          "tickets"
+        ]
+      }
+    },
+    {
+      "key": "finance",
+      "name": "Finance and billing",
+      "provider": "warehouse",
+      "domains": [
+        "revenue",
+        "cost",
+        "people"
+      ],
+      "mode": "simulated",
+      "config": {
+        "tables": [
+          "arr_monthly",
+          "cost_ledger",
+          "budgets",
+          "headcount_monthly"
+        ]
+      }
+    },
+    {
+      "key": "pendo",
+      "name": "Pendo product usage",
+      "provider": "pendo",
+      "domains": [
+        "retention"
+      ],
+      "mode": "simulated",
+      "config": {}
+    },
+    {
+      "key": "warehouse",
+      "name": "Data warehouse",
+      "provider": "warehouse",
+      "domains": [
+        "revenue",
+        "cost",
+        "retention"
+      ],
+      "mode": "simulated",
+      "config": {}
+    },
+    {
+      "key": "m365",
+      "name": "Microsoft 365 documents",
+      "provider": "microsoft_graph",
+      "domains": [
+        "integration",
+        "ma",
+        "strategy"
+      ],
+      "mode": "simulated",
+      "config": {
+        "folders": [
+          "Integration",
+          "Board"
+        ]
+      }
+    },
+    {
+      "key": "ma_sources",
+      "name": "Approved M&A sources",
+      "provider": "companies_house",
+      "domains": [
+        "ma"
+      ],
+      "mode": "simulated",
+      "config": {}
+    }
+  ],
+  "reporting": {
+    "mondayReport": {
+      "weekday": 1,
+      "hour": 7
+    },
+    "monitorIntervalMinutes": 60
+  },
+  "thresholds": {
+    "arrMonthlyDeclinePct": 1,
+    "arrMinMovementPence": 5000000,
+    "renewalWindowDays": 120,
+    "renewalRiskScore": 60,
+    "costVariancePct": 10,
+    "costMinVariancePence": 2500000,
+    "milestoneSlipDays": 7,
+    "staleUpdateDays": 21,
+    "pipelineCoverageMin": 3,
+    "maStaleDays": 45
+  },
+  "maStrategy": {
+    "thesis": "Acquire UK public-sector software and data businesses with recurring revenue that are complementary to existing products, sold to the same buyers (local government, policing, social housing), and that can run on the shared platform.",
+    "criteria": {
+      "sectors": [
+        "local government software",
+        "policing software",
+        "social housing software",
+        "public-sector data"
+      ],
+      "geographies": [
+        "UK"
+      ],
+      "minRevenuePence": 100000000,
+      "maxRevenuePence": 1500000000,
+      "mustHave": [
+        "recurring revenue",
+        "public-sector customers"
+      ]
+    }
+  },
+  "runtime": {
+    "reasoner": "rules",
+    "defaultModel": "claude-opus-5-5",
+    "dailyBudgetPence": 10000,
+    "monthlyBudgetPence": 200000
+  }
+}
