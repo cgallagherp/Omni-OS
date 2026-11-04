@@ -71,3 +71,23 @@ export const AGENTS: Record<AgentKey, AgentDef> = {
 };
 
 export const SPECIALISTS = Object.values(AGENTS).filter((a) => a.kind === "specialist");
+
+/** Labels for investigation statuses (used across the management interface). */
+export const INVESTIGATION_STATUS_LABEL = {
+  triaged: "Triaged",
+  investigating: "Investigating",
+  reviewing: "Principal reviewing",
+  deciding: "Deciding interventions",
+  awaiting_approval: "Awaiting management decision",
+  acting: "Acting",
+  monitoring: "Monitoring outcome",
+  resolved: "Resolved",
+  dismissed: "Dismissed",
+  escalated: "Escalated to management",
+} as const;
+export type InvestigationStatus = keyof typeof INVESTIGATION_STATUS_LABEL;
+export const ACTIVE_INVESTIGATION = ["triaged", "investigating", "reviewing", "deciding", "awaiting_approval", "acting", "monitoring"] as const;
+
+/** A link from a finding to a record people can open (company-relative path). */
+export interface SourceRef { type: string; id: string; label: string; path?: string }
+export interface Finding { kind: "confirmed" | "hypothesis" | "missing"; text: string; sources?: SourceRef[]; data?: Record<string, unknown> }

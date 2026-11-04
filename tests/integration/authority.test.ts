@@ -109,7 +109,7 @@ describe("management approval", () => {
   });
   it("configuration changes are audited with the acting user", async () => {
     await ops.updateAgent(ceo, { key: "commercial", objectives: ["Protect next-quarter pipeline coverage of at least 3x."] });
-    const a = await one<{ actor: string }>(ownerDb(), "select actor from audit_log where table_name = 'agents' order by id desc limit 1");
+    const a = await one<{ actor: string }>(ownerDb(), "select actor from audit_log where entity_type = 'agents' order by id desc limit 1");
     expect(a!.actor).toBe(`user:${ceo}`);
   });
 });

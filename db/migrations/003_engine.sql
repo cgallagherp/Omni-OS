@@ -602,24 +602,44 @@ create table worker_heartbeats (
 -- ---------------------------------------------------------------------------
 create table audit_log (
   id          bigserial primary key,
-  at          timestamptz not null default now(),
-  actor       text not null,                -- user id, agent key, or db role
-  table_name  text not null,
-  op          text not null,
-  row_key     text,
-  before      jsonb,
-  after       jsonb
+  actor       text not null,                -- 'user:<uuid>', an agent key, 'setup' or a database role
+  actor_id    uuid,                         -- the user, when a person made the change
+  entity_type text not null,
+  entity_id   uuid,
+  action      text not null check (action in ('insert','update','delete')),
+  changes     jsonb not null default '{}',  -- insert/delete: the row; update: {field: {from, to}}
+  created_at  timestamptz not null default now()
 );
+create index audit_log_entity on audit_log (entity_type, entity_id, created_at desc);
 
 create function audit() returns trigger language plpgsql security definer set search_path = os, public as $$
-declare who text := coalesce(nullif(current_setting('os.actor', true), ''), session_user);
+declare
+  who text := coalesce(nullif(current_setting('os.actor', true), ''), session_user);
+  uid uuid := case when who like 'user:%' then substring(who from 6)::uuid end;
+  o jsonb; n jsonb; diff jsonb := '{}'; k text; eid uuid;
 begin
-  insert into audit_log(actor, table_name, op, row_key, before, after)
-  values (who, tg_table_name, tg_op,
-          coalesce(to_jsonb(coalesce(new, old))->>'id', to_jsonb(coalesce(new, old))->>'key', to_jsonb(coalesce(new, old))->>'agent_key'),
-          case when tg_op <> 'INSERT' then to_jsonb(old) - 'password_hash' end,
-          case when tg_op <> 'DELETE' then to_jsonb(new) - 'password_hash' end);
-  return coalesce(new, old);
+  if tg_op = 'INSERT' then
+    n := to_jsonb(new) - 'password_hash' - 'logo_data';
+    eid := case when (n->>'id') ~ '^[0-9a-f-]{36}$' then (n->>'id')::uuid end;
+    insert into audit_log(actor, actor_id, entity_type, entity_id, action, changes) values (who, uid, tg_table_name, eid, 'insert', n - 'created_at' - 'updated_at');
+    return new;
+  elsif tg_op = 'UPDATE' then
+    o := to_jsonb(old) - 'password_hash' - 'logo_data'; n := to_jsonb(new) - 'password_hash' - 'logo_data';
+    for k in select jsonb_object_keys(n) loop
+      if k not in ('updated_at','created_at','version','last_change_summary') and (o->k) is distinct from (n->k) then
+        diff := diff || jsonb_build_object(k, jsonb_build_object('from', o->k, 'to', n->k));
+      end if;
+    end loop;
+    if diff = '{}'::jsonb then return new; end if;
+    eid := case when (n->>'id') ~ '^[0-9a-f-]{36}$' then (n->>'id')::uuid end;
+    insert into audit_log(actor, actor_id, entity_type, entity_id, action, changes) values (who, uid, tg_table_name, eid, 'update', diff);
+    return new;
+  else
+    o := to_jsonb(old) - 'password_hash' - 'logo_data';
+    eid := case when (o->>'id') ~ '^[0-9a-f-]{36}$' then (o->>'id')::uuid end;
+    insert into audit_log(actor, actor_id, entity_type, entity_id, action, changes) values (who, uid, tg_table_name, eid, 'delete', o);
+    return old;
+  end if;
 end $$;
 
 do $$ declare t text; begin

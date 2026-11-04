@@ -844,3 +844,10 @@ alter table actions
   add column created_by_agent text,
   add column completion_note text;
 alter table quarters add constraint quarters_year_quarter unique (year, quarter);
+
+-- uniqueness that v1 expressed per company, restored for the single company
+create unique index weekly_scorecards_week on weekly_scorecards (week_start);
+create unique index board_reports_kind_period on board_reports (kind, period_start);
+create unique index quarterly_resets_from_quarter on quarterly_resets (from_quarter_id);
+create unique index crew_members_user on crew_members (user_id) where user_id is not null;
+create unique index quarters_one_active on quarters ((true)) where status = 'active';
