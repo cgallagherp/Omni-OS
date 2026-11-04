@@ -291,8 +291,8 @@ export const TOOLS: Tool[] = [
       const m = b.milestones.find((x) => x.id === milestoneId);
       if (!m) return { output: { error: "unknown milestone" }, sources: [] };
       const h = milestoneHealth(b.milestones, b.deps, b.today, b.thresholds.staleUpdateDays).find((x) => x.id === m.id)!;
-      const tasks = await q(db, "select title, status, due_date, owner_id from tasks t join actions a on a.id = t.action_id where a.payload->>'milestone_id' = $1", [m.id]);
-      const replies = await q(db, "select subject, reply, replied_at from messages m join actions a on a.id = m.action_id where a.payload->>'milestone_id' = $1 and reply is not null", [m.id]);
+      const tasks = await q(db, "select t.title, t.status, t.due_date, t.owner_id from tasks t join actions a on a.id = t.action_id where a.payload->>'milestone_id' = $1", [m.id]);
+      const replies = await q(db, "select m.subject, m.reply, m.replied_at from messages m join actions a on a.id = m.action_id where (a.payload->>'to_person_id') = $1 and m.investigation_id is not null and m.reply is not null order by m.replied_at", [m.owner_id]);
       return { output: { id: m.id, title: m.title, due: m.due_date, originalDue: m.original_due_date, status: m.status, progress: m.progress_pct, blocker: m.blocker, owner: personName(b, m.owner_id), ownerId: m.owner_id, lastUpdate: m.last_update_at?.slice(0, 10), health: h, tasks, replies }, sources: [{ system: "omni_os", table: "milestones", ids: [m.id] }] };
     },
   }),

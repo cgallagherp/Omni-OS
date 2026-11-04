@@ -13,7 +13,7 @@ import { TOOL_MAP } from "../agents/tools";
 import { checkFinding } from "../agents/grounding";
 import { validatePlaybook, type Passage } from "../agents/playbook";
 import { measure, verdict, ExpectedOutcome, type MeasureExtra } from "../agents/measures";
-import { assessmentGuard, PAYLOADS, type Category, type FindingOut, type Reasoner, type Usage } from "../agents/types";
+import { assessmentGuard, InvestigationOut, PAYLOADS, type Category, type FindingOut, type Reasoner, type Usage } from "../agents/types";
 import type { Runtime } from "./engine";
 
 export interface StepContext {
@@ -128,9 +128,12 @@ const monitor: Step = async (c) => {
     lessons: await lessons(c, [...new Set(fresh.map((o) => o.detector))]), b, capacity: CAPACITY,
   });
   await recordUsage(c, "principal", usage);
-  for (const d of out.decisions) {
+  const openedNow = new Map<string, string>(); // observation id → investigation id
+  const ordered = [...out.decisions].sort((a, z) => Number(a.disposition === "attach") - Number(z.disposition === "attach"));
+  for (const d of ordered) {
     const o = fresh.find((x) => x.id === d.observationId);
     if (!o) continue;
+    if (d.investigationId?.startsWith("new:")) d.investigationId = openedNow.get(d.investigationId.slice(4));
     const commissions = d.commission.filter((x) => enabled.includes(x.agent));
     if (d.disposition === "ignore" || d.disposition === "attach") {
       await q(c.db, "update observations set disposition = $2, disposition_reason = $3, investigation_id = $4 where id = $1", [o.id, d.disposition === "ignore" ? "ignored" : "attached", d.reason, d.investigationId ?? null]);
@@ -151,6 +154,7 @@ const monitor: Step = async (c) => {
       await q(c.db, "insert into detector_stats(detector, opened) values ($1, 1) on conflict (detector) do update set opened = detector_stats.opened + 1, updated_at = now()", [o.detector]);
       await event(c, "triage", `Opened investigation: ${o.title} — ${d.reason}`, { observation_id: o.id, commissions }, invId, "principal");
     }
+    openedNow.set(o.id, invId);
     await q(c.db, "update observations set disposition = $2, disposition_reason = $3, investigation_id = $4 where id = $1", [o.id, d.disposition === "reopen" ? "reopened" : "opened", d.reason, invId]);
     const round = d.disposition === "reopen" ? ((await one<{ r: number }>(c.db, "select coalesce(max(round),0) + 1 r from commissions where investigation_id = $1", [invId]))!.r) : 1;
     for (const cm of commissions) await commission(c, invId, cm.agent, cm.question, round);
@@ -198,13 +202,14 @@ const investigate: Step = async (c) => {
   };
   const prior = await q<{ agent: string; kind: string; statement: string }>(c.db, "select agent, kind, statement from findings where investigation_id = $1 and review <> 'rejected'", [inv!.id]);
   const obs = await one<{ detector: string; materiality: unknown; data: unknown }>(c.db, "select detector, materiality, data from observations where investigation_id = $1 order by observed_at desc limit 1", [inv!.id]);
-  const { out, usage } = await c.reasoner.investigate({
+  const { out: raw, usage } = await c.reasoner.investigate({
     agent: { key: agent.key, name: agent.name, remit: agent.remit, objectives: agent.objectives, tools: agent.tools, maxSteps: agent.max_steps },
     investigation: { id: inv!.id, title: inv!.title, subject: inv!.subject, domain: inv!.domain, baseline: inv!.baseline, why: inv!.why },
     commission: { id: cm.id, question: cm.question, challenge: cm.challenge, round: cm.round },
     observation: obs ? { detector: obs.detector, materiality: obs.materiality, data: obs.data } : null,
     priorFindings: prior, lessons: await lessons(c, [agent.key, String(inv!.baseline.detector ?? "")]), b,
   }, caller);
+  const out = InvestigationOut.parse(raw); // every reasoner's output is validated, not trusted
   await recordUsage(c, agent.key, usage);
   for (const f of out.findings) {
     const g = checkFinding(f, evidence);

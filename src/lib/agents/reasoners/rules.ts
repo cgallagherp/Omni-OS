@@ -38,7 +38,10 @@ export class RulesReasoner implements Reasoner {
   async triage(i: TriageInput) {
     const decisions: TriageDecision["decisions"] = [];
     let openCount = i.open.length;
-    const sorted = [...i.observations].sort((a, c) => c.severity - a.severity);
+    // segment-level observations first, so narrower views of the same cause can attach to them
+    const breadth = (d: string) => (d.endsWith("segment_decline") ? 0 : d.endsWith("product_decline") ? 1 : 0);
+    const sorted = [...i.observations].sort((a, c) => c.severity - a.severity || breadth(a.detector) - breadth(c.detector));
+    const opened: TriageInput["open"] = [];
     const enabled = new Set(i.specialists.filter((s) => s.enabled).map((s) => s.key));
     for (const o of sorted) {
       const adj = i.detectorStats[o.detector]?.severity_adjustment ?? 0;
@@ -47,7 +50,7 @@ export class RulesReasoner implements Reasoner {
       if (same) { decisions.push({ observationId: o.id, disposition: "attach", investigationId: same.id, reason: "Already under investigation; attached as new evidence.", commission: [] }); continue; }
       // the same root cause seen from another angle: a product decline mostly explained by a segment already under investigation
       if (o.detector === "revenue.product_decline") {
-        const related = this.relatedSegment(i.b, o, i.open);
+        const related = this.relatedSegment(i.b, o, [...i.open, ...opened]);
         if (related) { decisions.push({ observationId: o.id, disposition: "attach", investigationId: related.inv.id, reason: `${related.share}% of this product's decline comes from ${related.segment} customers already under investigation — same root cause, not a separate case.`, commission: [] }); continue; }
       }
       const prior = i.recentlyResolved.find((x) => x.subject === o.subject);
@@ -61,6 +64,7 @@ export class RulesReasoner implements Reasoner {
         if (!commission.length && o.domain !== "ops") {
           decisions.push({ observationId: o.id, disposition: "ignore", reason: `No enabled specialist covers ${o.domain}; recorded for management visibility only.`, commission: [] }); continue;
         }
+        opened.push({ id: `new:${o.id}`, subject: o.subject, title: o.title, status: "triaged", severity: o.severity, domain: o.domain });
         decisions.push({ observationId: o.id, disposition: "open", reason: eff >= 3 ? `Material (severity ${eff}${adj ? `, adjusted ${adj > 0 ? "+" : ""}${adj} from past results` : ""}).` : `Moderate (severity ${eff}) and capacity is available (${openCount}/${i.capacity} open).`, title: o.title, commission });
         openCount++;
       } else {
