@@ -98,3 +98,12 @@ export async function setDataSourceMode(userId: string, input: { key: string; mo
         write_approved_at = case when $2 = 'live_write' then now() else null end where key = $1 returning key`, [i.key, i.mode, u!.name]);
   });
 }
+
+export async function createUser(userId: string, input: { email: string; name: string; role: string; password: string }) {
+  const i = z.object({ email: z.string().email(), name: z.string().min(2).max(200), role: z.string(), password: z.string().min(12) }).parse(input);
+  const { hashPassword } = await import("../auth/password");
+  return as(userId, "manage_users", async (c) => {
+    const person = await one<{ id: string }>(c, "select id from people where lower(email) = lower($1)", [i.email]);
+    return one(c, "insert into users(email, name, role, person_id, password_hash) values ($1,$2,$3,$4,$5) returning id", [i.email, i.name, i.role, person?.id ?? null, hashPassword(i.password)]);
+  });
+}

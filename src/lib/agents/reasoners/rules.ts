@@ -180,7 +180,7 @@ export class RulesReasoner implements Reasoner {
         const nl = await t.call("new_spend_lines", { category });
         const C = cv.output as Out, S = sc.output as Out, N = nl.output as Out;
         const top = (C.rows as Out[])[0];
-        f.push({ kind: "confirmed", statement: `${category} cost was ${pounds(top.actual)} against a budget of ${pounds(top.budget)} over three months in ${top.key} (${top.variancePct}% over).`, evidenceIds: [cv.evidenceId], figures: [{ label: "Variance", evidenceId: cv.evidenceId, path: "rows[0].variance" }], confidence: "high" });
+        f.push({ kind: "confirmed", statement: `${category[0].toUpperCase()}${category.slice(1).replace("_", " ")} cost was ${pounds(top.actual)} against a budget of ${pounds(top.budget)} over three months in ${top.key} (${top.variancePct}% over).`, evidenceIds: [cv.evidenceId], figures: [{ label: "Variance", evidenceId: cv.evidenceId, path: "rows[0].variance" }], confidence: "high" });
         if ((N.lines as Out[]).length) {
           f.push({ kind: "confirmed", statement: `${(N.lines as Out[]).length} spend lines appeared that did not exist six months ago, totalling ${pounds(N.total)} over three months: ${(N.lines as Out[]).map((l) => `${l.supplier} — ${l.description} (${pounds(l.monthly)}/month)`).join("; ")}.`, evidenceIds: [nl.evidenceId], figures: [{ label: "New spend (3 months)", evidenceId: nl.evidenceId, path: "total" }], confidence: "high" });
           if ((N.lines as Out[]).some((l) => /duplicate|retired|second|not decommissioned/i.test(l.description ?? ""))) f.push({ kind: "hypothesis", statement: "The new lines are environments kept running after acquisitions (duplicates of shared services, retired product lines and a second disaster-recovery site) rather than growth in demand.", evidenceIds: [nl.evidenceId], confidence: "medium" });
@@ -311,7 +311,7 @@ export class RulesReasoner implements Reasoner {
     if (subj.startsWith("arr:segment:") || subj.startsWith("arr:product:")) {
       const dc = first("declining_customers"), br = first("arr_bridge");
       const seg = subj.startsWith("arr:segment:") ? subj.split(":")[2] : null;
-      const segLabel = seg ? b.company.business_model.segments.find((s) => s.key === seg)?.name ?? seg : subj.split(":")[2];
+      const segLabel = seg ? b.company.business_model.segments.find((s) => s.key === seg)?.name ?? seg : b.products.find((p) => p.key === subj.split(":")[2])?.name ?? subj.split(":")[2];
       const custs = (dc?.o.customers ?? []) as Out[];
       const owner = b.people.find((p) => p.id === custs[0]?.accountOwnerId) ?? cro;
       const baseline = seg ? b.arr.filter((r) => r.month === b.lastMonth && b.customers.find((c) => c.id === r.customer_id)?.segment === seg).reduce((s, r) => s + r.arr_pence, 0) : null;
@@ -392,7 +392,7 @@ export class RulesReasoner implements Reasoner {
         acts.push(act("internal_message", `Ask ${m.owner} for an unblock date on "${m.title}"`, { to_person_id: m.ownerId, subject: `What would unblock "${m.title}"?`, body: `"${m.title}" has been blocked since ${String(m.daysSinceUpdate ?? "?")} days ago (${m.blocker ?? "no reason recorded"}). Please reply with: who can remove the blocker, what you need from them, and the date you expect to restart. Dependent work: ${m.downstream.map((d: Out) => d.title).join(", ") || "none"}.` }, "Blocked milestone with no committed unblock date.", [mh!.id], "execution"));
         acts.push(act("internal_task", `Remove the blocker on "${m.title}"`, { title: `Unblock: ${m.blocker ?? m.title}`, detail: `Needed for "${m.title}" (owner ${m.owner}) and everything that depends on it. Confirm a date.`, owner_id: cto.id, due_date: due(5) }, "The blocker sits outside the milestone owner's control.", [mh!.id], "execution"));
       }
-      if (blocked.length || late.length) acts.push(act("escalation", `Escalate slippage on "${ms[0]?.priority}" to ${prOwner.name}`, { to_person_id: prOwner.id, subject: `"${ms[0]?.priority}" is slipping`, body: `${i.findings.filter((f) => f.kind !== "missing").map((f) => `• ${f.statement}`).join("\n")}\n\nFollow-ups are with the owners. A revised date for dependent milestones has been proposed for management approval.` }, "Slippage threatens a 90-day priority.", [mh!.id]));
+      if (blocked.length || late.length) acts.push(act("escalation", `Escalate slippage on "${ms[0]?.priority}" to ${prOwner.name}`, { to_person_id: prOwner.id, subject: `"${ms[0]?.priority}" is slipping`, body: `${i.findings.filter((f) => f.kind !== "missing").map((f) => `• ${f.statement}`).join("\n")}\n\nFollow-ups are with the owners.${late.some((m) => m.blockedBy?.length) ? " A revised date for the dependent milestone has been proposed for management approval." : ""}` }, "Slippage threatens a 90-day priority.", [mh!.id]));
       ivs.push({
         title: `Get "${ms[0]?.priority ?? "the priority"}" back on track`, rationale: `Blocked and late milestones threaten the priority${reopenNote}.`, ownerId: prOwner.id, priority: 1,
         expectedOutcome: { spec: { measure: "milestone_open_risks", milestoneIds: ms.map((m) => m.id) }, description: "No milestone in the priority is blocked or late", direction: "at_most", baseline: ms.length, target: 0, byDays: 21 },
@@ -474,8 +474,8 @@ export class RulesReasoner implements Reasoner {
       lessons.push({
         scope: i.investigation.detector ?? i.investigation.domain,
         lesson: iv.status === "succeeded"
-          ? `"${iv.title}" achieved its expected outcome (${last.actual} vs target ${last.target}); reuse it for ${i.investigation.domain} cases like this.`
-          : `"${iv.title}" did not achieve its expected outcome (${last.verdict}: ${last.actual} vs target ${last.target}); try a different lever or escalate earlier.`,
+          ? `"${iv.title}" achieved its expected outcome; reuse it for ${i.investigation.domain} cases like this.`
+          : `"${iv.title}" did not achieve its expected outcome (${last.verdict.replace("_", " ")}); try a different lever or escalate earlier.`,
         adjustment: { intervention: iv.title, effective: iv.status === "succeeded" },
       });
     }

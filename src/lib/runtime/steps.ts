@@ -6,7 +6,7 @@ import type pg from "pg";
 import { q, one } from "../db";
 import { AGENTS, SPECIALISTS } from "../agents/registry";
 import type { AgentKey } from "../config/schema";
-import { loadBusiness, type Business } from "../data/business";
+import { loadBusiness } from "../data/business";
 import { refreshKpis } from "../metrics/kpis";
 import { detectCommercial, detectCost, detectExecution, detectIntegration, detectMa, detectRetention, detectRevenue, detectStrategyDrift, runtimeFailures, type Observation } from "../agents/detectors";
 import { TOOL_MAP } from "../agents/tools";
@@ -15,6 +15,7 @@ import { validatePlaybook, type Passage } from "../agents/playbook";
 import { measure, verdict, ExpectedOutcome, type MeasureExtra } from "../agents/measures";
 import { assessmentGuard, DecisionOut, InvestigationOut, ReflectOut, ReviewDecision, TriageDecision, PAYLOADS, type Category, type FindingOut, type Reasoner, type Usage } from "../agents/types";
 import type { Runtime } from "./engine";
+import { measureValue } from "../format";
 
 export interface StepContext {
   rt: Runtime;
@@ -301,7 +302,10 @@ const decide: Step = async (c) => {
   if (budget) return budget;
   const b = await loadBusiness(c.db, c.today);
   const findings = await q<{ id: string; agent: string; kind: string; statement: string; evidence_ids: string[] }>(c.db,
-    "select id, agent, kind, statement, evidence_ids from findings where investigation_id = $1 and review = 'accepted' order by created_at", [invId]);
+    `select f.id, f.agent, f.kind, f.statement, f.evidence_ids from findings f left join commissions c on c.id = f.commission_id
+     where f.investigation_id = $1 and f.review = 'accepted'
+       and (c.id is null or c.round = (select max(c2.round) from commissions c2 where c2.investigation_id = c.investigation_id and c2.to_agent = c.to_agent and c2.status = 'done'))
+     order by f.created_at`, [invId]); // each specialist's latest round only: superseded findings stay on record but do not drive new decisions
   const evidence = await q<{ id: string; tool: string; agent: string; output: unknown }>(c.db, "select id, tool, agent, output from evidence where investigation_id = $1 order by created_at", [invId]);
   const evIds = new Set(evidence.map((e) => e.id));
   const cats = Object.keys(PAYLOADS) as Category[];
@@ -461,7 +465,7 @@ const verify: Step = async (c) => {
       await q(c.db, "update interventions set review_at = $2, updated_at = now() where id = $1", [iv.id, addDays(c.now, Math.ceil(eo.byDays / 2))]);
     } else next = "failed";
     if (next !== iv.status) await q(c.db, "update interventions set status = $2, updated_at = now() where id = $1", [iv.id, next]);
-    await event(c, "outcome", `Outcome for "${iv.title}": ${v.replace("_", " ")} (actual ${actual ?? "n/a"}, target ${eo.target}; tasks ${tasks!.done}/${tasks!.total} done)${next === "active" ? " — review extended" : ""}`, { intervention_id: iv.id, actual, verdict: v }, invId, "principal");
+    await event(c, "outcome", `Outcome for "${iv.title}": ${v.replace("_", " ")} (actual ${measureValue(eo.spec.measure, actual)}, target ${measureValue(eo.spec.measure, eo.target)}; tasks ${tasks!.done}/${tasks!.total} done)${next === "active" ? " — review extended" : ""}`, { intervention_id: iv.id, actual, verdict: v }, invId, "principal");
   }
   // execute any chase messages just authorised
   const chases = await one<{ n: number }>(c.db, "select count(*)::int n from actions where investigation_id = $1 and status = 'authorised'", [invId]);
