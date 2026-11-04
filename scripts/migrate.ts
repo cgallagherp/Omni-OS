@@ -17,7 +17,13 @@ export async function migrate({ reset = false, quiet = false } = {}) {
       const name = `os_${r}`;
       const pw = process.env[`OS_${r.toUpperCase()}_PASSWORD`];
       const exists = await client.query("select 1 from pg_roles where rolname = $1", [name]);
-      if (!exists.rowCount) await client.query(`create role ${name} login ${pw ? `password '${pw.replace(/'/g, "''")}'` : ""}`);
+      if (!exists.rowCount) {
+        try {
+          await client.query(`create role ${name} login ${pw ? `password '${pw.replace(/'/g, "''")}'` : ""}`);
+        } catch (e) {
+          throw new Error(`cannot create database role ${name} (${(e as Error).message}). The DATABASE_URL user needs the CREATEROLE privilege, or create os_app, os_agent and os_sync yourself and set APP_/AGENT_/SYNC_DATABASE_URL.`);
+        }
+      }
       else if (pw) await client.query(`alter role ${name} password '${pw.replace(/'/g, "''")}'`);
     }
     if (reset) {

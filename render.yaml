@@ -1,0 +1,58 @@
+# Render Blueprint for a DEMONSTRATION instance on simulated data (see docs/deploy-render.md).
+# New → Blueprint → this repository, branch omni-os-v2. Render creates the database, the web app
+# and the agent worker, generates the secrets, and asks for the CEO's email, name and password.
+envVarGroups:
+  - name: omni-os-shared
+    envVars:
+      - key: OS_APP_PASSWORD
+        generateValue: true
+      - key: OS_AGENT_PASSWORD
+        generateValue: true
+      - key: OS_SYNC_PASSWORD
+        generateValue: true
+      - key: OS_ENCRYPTION_KEY
+        generateValue: true
+      - key: OS_REASONER
+        value: rules
+
+services:
+  - type: web
+    name: omni-os-web
+    runtime: docker
+    plan: starter
+    branch: omni-os-v2
+    dockerfilePath: ./Dockerfile
+    preDeployCommand: npx tsx scripts/deploy-setup.ts
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: omni-os-db
+          property: connectionString
+      - fromGroup: omni-os-shared
+      - key: OS_DEMO_SETUP
+        value: "true"
+      - key: OS_DEMO_CEO_EMAIL
+        sync: false
+      - key: OS_DEMO_CEO_NAME
+        sync: false
+      - key: OS_DEMO_CEO_PASSWORD
+        sync: false
+
+  - type: worker
+    name: omni-os-runtime
+    runtime: docker
+    plan: starter
+    branch: omni-os-v2
+    dockerfilePath: ./Dockerfile
+    dockerCommand: npx tsx scripts/runtime.ts
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: omni-os-db
+          property: connectionString
+      - fromGroup: omni-os-shared
+
+databases:
+  - name: omni-os-db
+    plan: basic-256mb
+    postgresMajorVersion: "16"
