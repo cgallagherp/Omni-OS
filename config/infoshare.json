@@ -274,7 +274,7 @@
     {
       "key": "ceo",
       "name": "CEO",
-      "description": "Chief Executive: approves consequential agent actions and controls agent authority.",
+      "description": "Chief Executive: approves consequential agent actions, controls agent authority, and manages users and data sources.",
       "permissions": [
         "view",
         "view_finance",
@@ -283,6 +283,8 @@
         "approve_actions",
         "configure_agents",
         "configure_authority",
+        "manage_users",
+        "manage_integrations",
         "approve_integration",
         "run_investigation"
       ]
