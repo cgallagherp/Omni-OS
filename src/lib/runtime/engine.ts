@@ -116,7 +116,7 @@ export class Runtime {
     const sigs = await q<{ id: number; source: string; kind: string; ref: string | null; data: Record<string, unknown> }>(this.db,
       "select id, source, kind, ref, data from signals where processed_at is null order by id limit 500");
     let enqueued = 0;
-    const governed = ["arr_monthly", "support_tickets", "usage_monthly", "cost_ledger", "deals", "headcount_monthly", "documents", "integration_items", "priority_milestones", "integration_playbooks"];
+    const governed = ["arr_monthly", "support_tickets", "usage_monthly", "cost_ledger", "finance_monthly", "deals", "headcount_monthly", "documents", "integration_items", "priority_milestones", "integration_playbooks"];
     let wantMonitor = false;
     const touched = new Set<string>();
     for (const s of sigs) {

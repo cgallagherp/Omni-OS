@@ -1,6 +1,6 @@
 # Agent authority and controls
 
-Authority is enforced in the database (`db/migrations/002_authority.sql`), not in agent code.
+Authority is enforced in the database (`db/migrations/004_authority.sql`, grants in `005_grants_and_reference.sql`), not in agent code.
 
 | Level | Categories | Ceiling | Infoshare+ default |
 |---|---|---|---|

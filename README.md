@@ -5,7 +5,7 @@ An AI-native operating system owned by **one** company. It monitors the business
 > This build runs on **simulated** Infoshare+ data. Values, Flight Plan, KPI targets and people in the configuration are drafts for management to confirm.
 
 ## The loop
-Observe → Detect → (Principal) Triage → Investigate (specialists) → Review → Decide → Act → Verify → Learn, with reopening and escalation. See `docs/architecture.md`.
+Observe → Detect → (Principal) Triage → Investigate (specialists) → Review → Decide → Act → Verify → Learn, with reopening and escalation. See `docs/ARCHITECTURE.md`.
 
 **Agents:** Principal Operating Agent; CEO, Commercial, Execution, M&A, M&A Integration, Retention, Revenue Intelligence and Cost Intelligence specialists (`src/lib/agents/registry.ts`). **Authority:** `docs/authority.md`.
 
@@ -26,4 +26,4 @@ npm test                            # unit + database authority + runtime + acce
 `db/migrations` schema, roles and authority · `config/` company configuration · `src/lib/agents` registry, tools, detectors, measures, grounding, playbooks, reasoners · `src/lib/runtime` engine and loop steps · `src/lib/metrics` deterministic calculations · `src/lib/app` operations (os_app) and queries · `src/app/(app)/c/[slug]` management interface (Omni OS v1's screens on v2: pillars, rhythm, Agent Control Centre, Revenue and Cost Intelligence, Integrations) · `simulation/infoshare` simulated data and world response · `scripts` migrate, seed, runtime, scenarios, admin bootstrap · `docs/`.
 
 ## Docs
-`docs/audit-v1.md` (audit of the original Omni OS) · `docs/architecture.md` · `docs/authority.md` · `docs/integrations.md` · `docs/deployment-and-ownership.md` · `docs/deploy-railway.md` / `docs/deploy-render.md` (demonstration instance) · `docs/demo-welcome.md` · `docs/decisions.md` · `docs/acceptance.md`.
+`docs/audit-v1.md` (audit of the original Omni OS) · `docs/ARCHITECTURE.md` · `docs/authority.md` · `docs/integrations.md` · `docs/deployment-and-ownership.md` · `docs/deploy-railway.md` / `docs/deploy-render.md` (demonstration instance) · `docs/demo-welcome.md` · `docs/decisions.md` · `docs/acceptance.md`.

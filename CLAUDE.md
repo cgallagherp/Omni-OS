@@ -1,6 +1,6 @@
 # Omni OS v2 — project instructions
 
-Single-company autonomous operating system. One deployment = one company's database; no tenancy, no vendor/Omni account. Read `docs/architecture.md`, `docs/authority.md` and `docs/decisions.md` before structural changes. This is separate from Omni OS v1 (do not import from or modify v1).
+Single-company autonomous operating system. One deployment = one company's database; no tenancy, no vendor/Omni account. Read `docs/ARCHITECTURE.md`, `docs/authority.md` and `docs/decisions.md` before structural changes. This is separate from Omni OS v1 (do not import from or modify v1).
 
 ## Commands
 `./scripts/dev-db.sh` (local Postgres :54329) · `npm run db:reset` · `npm run runtime:tick` / `npm run runtime` · `npm run dev` · `npm run scenarios` · `npm test` (uses `omni_os_test`) · `npm run typecheck` · `npm run lint` · `npx next build`.
