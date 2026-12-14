@@ -41,7 +41,7 @@ export async function seedCompany(db: pg.ClientBase, c: CompanyConfig, today = n
        currency=excluded.currency, fiscal_year_start_month=excluded.fiscal_year_start_month, timezone=excluded.timezone,
        business_model=excluded.business_model, reporting=excluded.reporting, config_version=excluded.config_version, updated_at=now()`,
     [slugify(c.company.name), c.company.name, c.company.legalName ?? null, c.company.sector, c.company.description, c.company.currency, c.company.fiscalYearStartMonth,
-     c.company.timezone, c.businessModel, { ...c.reporting, thresholds: c.thresholds, provenance: c.provenance }, new Date().toISOString(),
+     c.company.timezone, { ...c.businessModel, revenueEngine: c.revenueEngine }, { ...c.reporting, thresholds: c.thresholds, provenance: c.provenance }, new Date().toISOString(),
      c.dataSources.some((d) => d.mode === "simulated"), { max_winning_moves: 5, priority_target: 3, max_priorities: 6 }]);
   await db.query(
     `insert into company_branding(primary_color, secondary_color, accent_color) values ($1,$2,$3)
@@ -146,6 +146,10 @@ export async function seedCompany(db: pg.ClientBase, c: CompanyConfig, today = n
   for (const s of c.dataSources) {
     await db.query(`insert into data_sources(key, name, provider, domains, mode, status, config) values ($1,$2,$3,$4,$5,$6,$7) on conflict (key) do nothing`,
       [s.key, s.name, s.provider, s.domains, s.mode, s.mode === "simulated" ? "simulated" : "not_connected", s.config]);
+  }
+  for (const sc of c.revenueEngine?.scripts ?? []) {
+    await db.query(`insert into call_scripts(key, version, name, call_type, steps) values ($1,$2,$3,$4,$5) on conflict (key, version) do nothing`,
+      [sc.key, sc.version, sc.name, sc.callType, JSON.stringify(sc.steps)]);
   }
   await db.query(`insert into ma_strategy(thesis, criteria) values ($1,$2) on conflict (id) do nothing`, [c.maStrategy.thesis, c.maStrategy.criteria]);
   await db.query(

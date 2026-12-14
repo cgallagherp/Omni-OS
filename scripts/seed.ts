@@ -3,7 +3,9 @@
 import "./env";
 import { pool, connectionString, closePools } from "../src/lib/db";
 import { loadConfig, seedCompany } from "../src/lib/config/seed";
-import { loadSimulation, loadSimulationRecords } from "../simulation/infoshare/generate";
+import * as infoshareSim from "../simulation/infoshare/generate";
+import * as compassSim from "../simulation/compass/generate";
+import type { CompanyConfig } from "../src/lib/config/schema";
 import { hashPassword } from "../src/lib/auth/password";
 import { backfillKpiHistory, refreshKpis } from "../src/lib/metrics/kpis";
 import { loadBusiness } from "../src/lib/data/business";
@@ -18,6 +20,14 @@ export const DEMO_USERS = [
   ["platform@infoshare.example", "manager", "eng_manager"],
 ] as const;
 
+/** The simulation that matches the configured business model. */
+export function simulationFor(config: CompanyConfig) {
+  return config.businessModel.kind === "claims_services" ? compassSim : infoshareSim;
+}
+export function demoUsers(config: CompanyConfig): (readonly [string, string, string | null])[] {
+  return config.demo?.users.map((u) => [u.email, u.role, u.person] as const) ?? DEMO_USERS.map(([e, r, p]) => [e, r, p] as const);
+}
+
 export async function seed({ simulate = true, today }: { simulate?: boolean; today?: string } = {}) {
   const host = new URL(connectionString("owner")).hostname;
   if (!["127.0.0.1", "localhost"].includes(host) && process.env.OS_SEED_ALLOW_REMOTE !== "true") {
@@ -29,7 +39,7 @@ export async function seed({ simulate = true, today }: { simulate?: boolean; tod
     await owner.query("begin");
     const { personId } = await seedCompany(owner, config);
     if (simulate) {
-      for (const [email, role, person] of DEMO_USERS) {
+      for (const [email, role, person] of demoUsers(config)) {
         const name = person
           ? (await owner.query("select full_name as name from crew_members where id=$1", [personId.get(person)])).rows[0].name
           : "Company Administrator";
@@ -43,12 +53,13 @@ export async function seed({ simulate = true, today }: { simulate?: boolean; tod
       const sync = await pool("sync").connect();
       try {
         await sync.query("begin");
-        await loadSimulation(sync, personId, { today });
+        await simulationFor(config).loadSimulation(sync, personId, { today });
         await sync.query("commit");
       } finally { sync.release(); }
       await owner.query("begin");
-      await loadSimulationRecords(owner, personId);
+      await simulationFor(config).loadSimulationRecords(owner, personId);
       await owner.query("commit");
+      if (config.revenueEngine) await compassSim.labelSimulatedCalls(pool("agent"), config.revenueEngine.objections);
     }
   } catch (e) {
     await owner.query("rollback").catch(() => {});
@@ -65,6 +76,6 @@ export async function seed({ simulate = true, today }: { simulate?: boolean; tod
 if (import.meta.url === `file://${process.argv[1]}`) {
   const simulate = !process.argv.includes("--no-simulation");
   seed({ simulate })
-    .then(() => { console.log(simulate ? `seeded with simulated data. Demo sign-in: ceo@infoshare.example / ${DEMO_PASSWORD}` : "seeded company configuration (no simulated data, no demo users). Next: npm run setup:admin"); return closePools(); })
+    .then(() => { console.log(simulate ? `seeded with simulated data. Demo sign-in: ${demoUsers(loadConfig())[0][0]} / ${DEMO_PASSWORD}` : "seeded company configuration (no simulated data, no demo users). Next: npm run setup:admin"); return closePools(); })
     .catch(async (e) => { console.error(e); await closePools(); process.exit(1); });
 }

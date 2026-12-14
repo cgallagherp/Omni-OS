@@ -68,6 +68,30 @@ export const AGENTS: Record<AgentKey, AgentDef> = {
     tools: ["cost_variance", "supplier_change", "new_spend_lines", "headcount_trend"],
     handles: ["cost"],
   },
+  leadgen: {
+    key: "leadgen", name: "Lead Generation Agent", kind: "specialist",
+    remit: "Interrogates Google Analytics, media spend and CRM enquiries to assess lead generation by channel, campaign and landing page; separates traffic problems from on-site conversion problems and recommends owned, testable changes. Never changes campaigns or budgets.",
+    tools: ["lead_channels", "landing_pages", "enquiry_funnel"],
+    handles: ["marketing"],
+  },
+  conversion: {
+    key: "conversion", name: "Conversion Agent", kind: "specialist",
+    remit: "Assesses sales-call transcripts against the call script and against what has historically converted, and finds conversion patterns by script step, objection, call type, channel and team. Never scores or names individual advisors.",
+    tools: ["enquiry_funnel", "script_adherence", "call_patterns", "winning_calls", "upsell_rates"],
+    handles: ["sales"],
+  },
+  delivery: {
+    key: "delivery", name: "Case Delivery Agent", kind: "specialist",
+    remit: "Monitors the case pipeline by stage: turnaround against target, what open stages are waiting on, ICB booking delays and team capacity; identifies bottlenecks and coordinates follow-up.",
+    tools: ["case_pipeline", "stage_waits", "team_capacity"],
+    handles: ["delivery"],
+  },
+  outcomes: {
+    key: "outcomes", name: "Client Outcomes Agent", kind: "specialist",
+    remit: "Monitors eligibility outcomes, withdrawals and complaints, and links them to their causes in delivery and sales.",
+    tools: ["client_outcomes", "complaints_analysis", "stage_waits"],
+    handles: ["clients"],
+  },
 };
 
 export const SPECIALISTS = Object.values(AGENTS).filter((a) => a.kind === "specialist");

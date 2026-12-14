@@ -23,6 +23,7 @@ import {
   HeartHandshake,
   LineChart,
   PiggyBank,
+  Megaphone, PhoneCall, Route,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime } from "@/lib/domain/format";
@@ -30,7 +31,7 @@ import { INVESTIGATION_STATUS_LABEL, type Finding, type SourceRef } from "@/lib/
 import type { AgentKey } from "@/lib/config/schema";
 import { cn } from "@/lib/utils";
 
-export const AGENT_ICON = { principal: Sparkles, execution: ListChecks, ceo: Compass, commercial: TrendingUp, ma: Building2, integration: Combine, retention: HeartHandshake, revenue: LineChart, cost: PiggyBank } as const satisfies Record<AgentKey, unknown>;
+export const AGENT_ICON = { principal: Sparkles, execution: ListChecks, ceo: Compass, commercial: TrendingUp, ma: Building2, integration: Combine, retention: HeartHandshake, revenue: LineChart, cost: PiggyBank, leadgen: Megaphone, conversion: PhoneCall, delivery: Route, outcomes: BadgeCheck } as const satisfies Record<AgentKey, unknown>;
 
 export function AgentIcon({ agent, className }: { agent: AgentKey; className?: string }) {
   const I = AGENT_ICON[agent];

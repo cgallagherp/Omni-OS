@@ -5,6 +5,7 @@ import { q } from "../db";
 import { loadBusiness, type Business } from "../data/business";
 import { addMonths, arrAt, retention12m } from "./revenue";
 import { ebitdaMonth, revenueMonth } from "./finance";
+import { CLAIMS_CALCS, CLAIMS_HISTORIC } from "./claims-kpis";
 import { costVariance, integrationHealth, kpiStatus, milestonesOnTimePct, pipelineCoverage, renewalRisk } from "./operating";
 
 export const CALC_VERSION = "2026.11.1";
@@ -44,6 +45,7 @@ export const CALCS: Record<string, (b: Business) => number | null> = {
   "integration.items_overdue": (b) => (b.integrationItems.length ? integrationHealth(b.integrationItems, b.today).overdue.length : 0),
   "finance.revenue_month": (b) => revenueMonth(b.finance, b.lastMonth, "actual"),
   "finance.ebitda_month": (b) => ebitdaMonth(b.finance, b.ledger, b.lastMonth, "actual"),
+  ...CLAIMS_CALCS,
 };
 
 /** Calcs whose target is the period's plan in governed data rather than a fixed number. */
@@ -55,7 +57,7 @@ export const PLAN_TARGETS: Record<string, (b: Business) => number | null> = {
 export function computeKpi(def: KpiDef, b: Business) {
   const fn = CALCS[def.calc];
   const actual = fn ? fn(b) : null;
-  const period = ["execution.milestones_on_time", "commercial.pipeline_coverage", "integration.items_overdue"].includes(def.calc)
+  const period = ["execution.milestones_on_time", "commercial.pipeline_coverage", "integration.items_overdue", "delivery.overdue_stages_pct"].includes(def.calc)
     ? b.today.slice(0, 7) + "-01" : b.lastMonth;
   const target = PLAN_TARGETS[def.calc] ? PLAN_TARGETS[def.calc](b) : def.target;
   return { period, actual, target, status: kpiStatus(actual, target, def.direction, def.tolerance_pct) };
@@ -91,10 +93,10 @@ export async function latestKpis(db: Queryable) {
 
 /** Backfill monthly history for trend charts (last n closed months). */
 export async function backfillKpiHistory(db: Queryable, b: Business, months = 6) {
-  const defs = (await q<KpiDef>(db, DEFS_SQL)).filter((d) => d.calc.startsWith("revenue.") || d.calc.startsWith("cost.") || d.calc.startsWith("finance."));
+  const defs = (await q<KpiDef>(db, DEFS_SQL)).filter((d) => d.calc.startsWith("revenue.") || d.calc.startsWith("cost.") || d.calc.startsWith("finance.") || CLAIMS_HISTORIC.has(d.calc));
   for (let i = months - 1; i >= 1; i--) {
     const m = addMonths(b.lastMonth, -i);
-    const past: Business = { ...b, lastMonth: m, arr: b.arr.filter((r) => r.month <= m), ledger: b.ledger.filter((l) => l.month <= m), headcount: b.headcount.filter((h) => h.month <= m),
+    const past: Business = { ...b, lastMonth: m, today: b.today < addMonths(m, 1) ? b.today : `${addMonths(m, 1).slice(0, 8)}10`, arr: b.arr.filter((r) => r.month <= m), ledger: b.ledger.filter((l) => l.month <= m), headcount: b.headcount.filter((h) => h.month <= m),
       finance: b.finance.filter((f) => f.month <= m || f.scenario === "budget") };
     for (const d of defs) {
       const v = computeKpi(d, past);

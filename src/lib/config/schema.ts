@@ -9,9 +9,39 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const mode = z.enum(["off", "approval", "auto"]);
 
-export const AGENT_KEYS = ["principal", "ceo", "commercial", "execution", "ma", "integration", "retention", "revenue", "cost"] as const;
+export const AGENT_KEYS = ["principal", "ceo", "commercial", "execution", "ma", "integration", "retention", "revenue", "cost", "leadgen", "conversion", "delivery", "outcomes"] as const;
 export type AgentKey = (typeof AGENT_KEYS)[number];
-export const DOMAINS = ["revenue", "retention", "cost", "people", "execution", "commercial", "ma", "integration", "strategy"] as const;
+export const DOMAINS = ["revenue", "retention", "cost", "people", "execution", "commercial", "ma", "integration", "strategy", "marketing", "sales", "delivery", "clients"] as const;
+/** recurring_software: ARR-based (Infoshare+). claims_services: enquiry → case → stage fees (Compass CHC). */
+export const BUSINESS_KINDS = ["recurring_software", "claims_services"] as const;
+export type BusinessKind = (typeof BUSINESS_KINDS)[number];
+
+const scriptStep = z.object({
+  key: z.string(), title: z.string(), guidance: z.string(),
+  /** phrases that show the step was covered (rules labeller); a model labeller uses title + guidance */
+  cues: z.array(z.string()).min(1),
+  required: z.boolean().default(true),
+});
+
+/** Claims-services revenue engine: lead channels, paid stages, call scripts. */
+export const RevenueEngine = z.object({
+  channels: z.array(z.object({ key: z.string(), name: z.string(), ga4Channels: z.array(z.string()).default([]), paid: z.boolean().default(false) })),
+  stages: z.array(z.object({
+    key: z.string(), name: z.string(), order: z.number().int(), feePence: z.number().int().nonnegative(),
+    /** stage that must have been decided (with this outcome) before this one is sold */
+    follows: z.object({ stage: z.string(), outcome: z.enum(["eligible", "ineligible", "any"]) }).optional(),
+    targetDays: z.number().int().positive().describe("sold → submitted target"),
+    description: z.string(),
+  })),
+  teams: z.array(z.object({ key: z.string(), name: z.string(), stages: z.array(z.string()).default([]) })),
+  scripts: z.array(z.object({ key: z.string(), name: z.string(), callType: z.string(), version: z.number().int().default(1), steps: z.array(scriptStep).min(1) })),
+  /** objections the client may raise on a call, how to spot them, and how a good response sounds */
+  objections: z.array(z.object({ key: z.string(), name: z.string(), cues: z.array(z.string()).min(1), responses: z.array(z.string()).min(1) })).default([]),
+  /** days after a call within which signing counts as that call converting */
+  conversionWindowDays: z.number().int().positive().default(60),
+  ga4: z.object({ propertyId: z.string().nullable(), enquiryEvent: z.string(), callEvent: z.string() }),
+});
+export type RevenueEngine = z.infer<typeof RevenueEngine>;
 
 const milestone = z.object({
   key: z.string(),
@@ -69,6 +99,7 @@ export const CompanyConfig = z.object({
     baselineRevenue: z.number().optional(),
   }),
   businessModel: z.object({
+    kind: z.enum(BUSINESS_KINDS).default("recurring_software"),
     model: z.string(),
     revenueStreams: z.array(z.string()),
     segments: z.array(z.object({ key: z.string(), name: z.string(), description: z.string().optional() })),
@@ -110,6 +141,7 @@ export const CompanyConfig = z.object({
     mode: z.enum(["disabled", "simulated", "read_only"]).describe("live_write can only be granted by management in the app"),
     config: z.record(z.string(), z.unknown()).default({}),
   })),
+  revenueEngine: RevenueEngine.optional(),
   reporting: z.object({
     mondayReport: z.object({ weekday: z.number().int().min(0).max(6), hour: z.number().int().min(0).max(23) }),
     monitorIntervalMinutes: z.number().int().min(5).default(60),
@@ -125,6 +157,13 @@ export const CompanyConfig = z.object({
     staleUpdateDays: z.number().default(21),
     pipelineCoverageMin: z.number().default(3),
     maStaleDays: z.number().default(45),
+    // claims services
+    costPerLeadRisePct: z.number().default(20),       // paid channel cost per enquiry vs prior 3 months
+    leadConversionDropPts: z.number().default(3),      // enquiry → signed, percentage points vs prior 3 months
+    minSample: z.number().int().default(30),           // smallest group a conversion rate is reported for
+    upsellDropPts: z.number().default(5),              // stage 1 → advocacy upsell, points vs prior 3 months
+    stageOverdueSharePct: z.number().default(25),      // share of open stages past target days
+    complaintsPer100Cases: z.number().default(2),      // per month, per 100 active cases
   }),
   maStrategy: z.object({
     thesis: z.string(),
@@ -133,6 +172,8 @@ export const CompanyConfig = z.object({
       minRevenuePence: z.number().nullable(), maxRevenuePence: z.number().nullable(), mustHave: z.array(z.string()),
     }),
   }),
+  /** demonstration sign-ins created when the simulation is seeded (never in production setup) */
+  demo: z.object({ users: z.array(z.object({ email: z.string().email(), role: z.string(), person: z.string().nullable() })) }).optional(),
   runtime: z.object({
     reasoner: z.enum(["rules", "claude", "claude_code"]).default("rules"),
     defaultModel: z.string().default("claude-opus-5-5"),

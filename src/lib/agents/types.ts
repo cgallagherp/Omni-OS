@@ -3,12 +3,12 @@
 // reflection. Its outputs are validated against these schemas, checked for grounding and passed
 // through the authority gateway before anything happens.
 import { z } from "zod";
-import type { AgentKey } from "../config/schema";
+import { AGENT_KEYS, type AgentKey } from "../config/schema";
 import { ExpectedOutcome } from "./measures";
 import type { Business } from "../data/business";
 import type { Observation } from "./detectors";
 
-export const AGENT_KEY = z.enum(["principal", "ceo", "commercial", "execution", "ma", "integration", "retention", "revenue", "cost"]);
+export const AGENT_KEY = z.enum(AGENT_KEYS);
 
 // ---- payloads by action category (what an action will do, exactly) -----------------------
 const uuid = z.string().uuid();

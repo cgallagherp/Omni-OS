@@ -1,0 +1,1586 @@
+{
+  "provenance": "Business model, stages, channels, team structure, KPIs and strategic themes are drawn from Omni's own papers on Compass CHC (value creation plan, board packs, strategy workshop, 2024–26). People are fictional role-holders. Flight Plan, KPI targets, fees and thresholds are DRAFT placeholders for Compass management to confirm or replace. ALL business data in this instance is SIMULATED until live read-only connections (GA4, Zoho CRM, telephony, finance) are approved.",
+  "company": {
+    "name": "Compass CHC",
+    "legalName": "Compass CHC Ltd",
+    "sector": "Medico-legal advocacy: NHS Continuing Healthcare",
+    "description": "The UK's largest specialist in NHS Continuing Healthcare (CHC). Helps families secure NHS funding for care through a free initial assessment, an expert Stage 1 evidence report, advocacy at the Checklist and DST, appeals, and retrospective claims for care fees already paid. Fixed fees per stage; non-practising lawyers and clinical specialists.",
+    "currency": "GBP",
+    "fiscalYearStartMonth": 1,
+    "timezone": "Europe/London"
+  },
+  "branding": {
+    "primary": "#1F4E79",
+    "secondary": "#13263A",
+    "accent": "#E3A72F",
+    "logoText": "Compass CHC"
+  },
+  "northStar": {
+    "vision": "Every family who should receive NHS Continuing Healthcare funding gets it.",
+    "mission": "Give families expert, honest help through the CHC process: assessment, evidence, advocacy and appeal, at a fixed and transparent price.",
+    "values": [
+      {
+        "name": "Families first",
+        "description": "We give an honest view of every case, even when that means telling a family not to proceed. (Draft — confirm with management.)"
+      },
+      {
+        "name": "Expert and evidence-led",
+        "description": "Clinical and legal expertise behind every report and every meeting. (Draft — confirm with management.)"
+      },
+      {
+        "name": "Transparent",
+        "description": "Fixed fees per stage, explained up front. (Draft — confirm with management.)"
+      },
+      {
+        "name": "Execute every week",
+        "description": "Focus on less and finish what we commit to. (Draft — confirm with management.)"
+      }
+    ],
+    "destination": "The scaled, trusted national CHC specialist, growing into adjacent advocacy services, with AI doubling cases per person and EBITDA doubled.",
+    "horizon": "FY2028",
+    "financialObjectives": [
+      {
+        "kpi": "revenue",
+        "label": "Revenue",
+        "target": 30000000,
+        "by": "2028-12-31"
+      },
+      {
+        "kpi": "enquiry_to_signed",
+        "label": "Enquiry → signed",
+        "target": 8,
+        "by": "2027-12-31"
+      },
+      {
+        "kpi": "stage1_days",
+        "label": "Stage 1 turnaround (days)",
+        "target": 30,
+        "by": "2027-12-31"
+      }
+    ],
+    "operatingModel": "Get work (paid search, regional TV, brand and partners) → Do work (triage, specialist advisor call, Stage 1 report, advocacy, appeals) → Get paid (fixed upfront fees per stage, payment plans). Delivery runs as one team per stage with clinical specialists; AI supports records, drafting and case management.",
+    "strategicPositioning": "The largest and only scaled CHC specialist; families who use Compass are reported to be about three times more likely to secure funding than the national average (Compass data, to be validated).",
+    "assumptions": [
+      "Fees, volumes and targets in this instance are simulated placeholders.",
+      "Policy reform (social care funding cap, National Care Service) is not expected to remove CHC demand before 2031–35 (Omni view, Oct 2026)."
+    ]
+  },
+  "businessModel": {
+    "kind": "claims_services",
+    "model": "Fixed upfront fees per stage of an NHS Continuing Healthcare claim, sold to families after a free assessment",
+    "revenueStreams": [
+      "Stage 1 assessment reports",
+      "Checklist and DST advocacy",
+      "Stage 2 and NHS England appeals",
+      "Retrospective claims"
+    ],
+    "segments": [
+      {
+        "key": "care_home",
+        "name": "Care home residents"
+      },
+      {
+        "key": "own_home",
+        "name": "Living at home"
+      }
+    ],
+    "products": [
+      {
+        "key": "stage1_report",
+        "name": "Stage 1 assessment report",
+        "family": "CHC claim"
+      },
+      {
+        "key": "advocacy",
+        "name": "Checklist and DST advocacy",
+        "family": "CHC claim"
+      },
+      {
+        "key": "stage2_appeal",
+        "name": "Stage 2 appeal (ICB local resolution)",
+        "family": "CHC claim"
+      },
+      {
+        "key": "nhse_irp",
+        "name": "NHS England Independent Review Panel",
+        "family": "CHC claim"
+      },
+      {
+        "key": "retrospective",
+        "name": "Retrospective claim",
+        "family": "CHC claim"
+      }
+    ]
+  },
+  "people": [
+    {
+      "key": "ceo",
+      "name": "Morgan Ellis",
+      "title": "Chief Executive Officer",
+      "email": "ceo@compass.example",
+      "department": "Leadership",
+      "management": true,
+      "responsibilities": [
+        "North Star and Flight Plan",
+        "Board and investor relationship",
+        "Bolt-on M&A"
+      ]
+    },
+    {
+      "key": "cfo",
+      "name": "Hannah Brooke",
+      "title": "Chief Financial Officer",
+      "email": "cfo@compass.example",
+      "department": "Finance",
+      "management": true,
+      "reportsTo": "ceo",
+      "responsibilities": [
+        "Finance, pricing and payment collection",
+        "Board reporting and KPIs"
+      ]
+    },
+    {
+      "key": "coo",
+      "name": "Ravi Shah",
+      "title": "Chief Operating Officer",
+      "email": "coo@compass.example",
+      "department": "Operations",
+      "management": true,
+      "reportsTo": "ceo",
+      "responsibilities": [
+        "Case delivery end to end",
+        "Capacity and utilisation"
+      ]
+    },
+    {
+      "key": "marketing_director",
+      "name": "Sophie Lane",
+      "title": "Marketing Director",
+      "email": "marketing.director@compass.example",
+      "department": "Marketing",
+      "management": true,
+      "reportsTo": "ceo",
+      "responsibilities": [
+        "Paid search, regional TV and brand",
+        "Website and GA4",
+        "Partner channel"
+      ]
+    },
+    {
+      "key": "sales_director",
+      "name": "Tom Fielding",
+      "title": "Sales and New Enquiries Director",
+      "email": "sales.director@compass.example",
+      "department": "Sales",
+      "management": true,
+      "reportsTo": "ceo",
+      "responsibilities": [
+        "Enquiry triage and specialist advisors",
+        "Enquiry-to-signed conversion",
+        "Upsell"
+      ]
+    },
+    {
+      "key": "sales_enablement",
+      "name": "Grace Okafor",
+      "title": "Sales Enablement Director",
+      "email": "sales.enablement@compass.example",
+      "department": "Sales",
+      "management": true,
+      "reportsTo": "sales_director",
+      "responsibilities": [
+        "Call scripts and training",
+        "Call quality assurance"
+      ]
+    },
+    {
+      "key": "advocacy_director",
+      "name": "Laura Kemp",
+      "title": "Advocacy Director",
+      "email": "advocacy.director@compass.example",
+      "department": "Advocacy",
+      "management": true,
+      "reportsTo": "coo",
+      "responsibilities": [
+        "Checklist and DST advocacy",
+        "ICB relationships and bookings"
+      ]
+    },
+    {
+      "key": "legal_client",
+      "name": "Michael Doyle",
+      "title": "Legal Services Director (Client Services)",
+      "email": "legal.client@compass.example",
+      "department": "Client Services",
+      "management": true,
+      "reportsTo": "coo",
+      "responsibilities": [
+        "Case management and client communication",
+        "Complaints"
+      ]
+    },
+    {
+      "key": "legal_prof",
+      "name": "Aisha Rahman",
+      "title": "Legal Services Director (Professional Services)",
+      "email": "legal.prof@compass.example",
+      "department": "Professional Services",
+      "management": true,
+      "reportsTo": "coo",
+      "responsibilities": [
+        "Stage 1 reports and appeals",
+        "Paralegal and review teams",
+        "Medical records"
+      ]
+    },
+    {
+      "key": "special_projects",
+      "name": "Ben Carter",
+      "title": "Director of Special Projects",
+      "email": "special.projects@compass.example",
+      "department": "Technology",
+      "management": true,
+      "reportsTo": "ceo",
+      "responsibilities": [
+        "AI programme",
+        "Client portal and case management system"
+      ]
+    },
+    {
+      "key": "sales_ops",
+      "name": "Chloe Webb",
+      "title": "Sales Operations Manager",
+      "email": "sales.ops@compass.example",
+      "department": "Sales",
+      "management": false,
+      "reportsTo": "sales_director",
+      "responsibilities": [
+        "CRM data quality",
+        "Sales reporting"
+      ]
+    },
+    {
+      "key": "case_manager",
+      "name": "Owen Hughes",
+      "title": "Case Management Team Manager",
+      "email": "case.manager@compass.example",
+      "department": "Client Services",
+      "management": false,
+      "reportsTo": "legal_client",
+      "responsibilities": []
+    },
+    {
+      "key": "review_manager",
+      "name": "Priya Desai",
+      "title": "Review Team Manager",
+      "email": "review.manager@compass.example",
+      "department": "Professional Services",
+      "management": false,
+      "reportsTo": "legal_prof",
+      "responsibilities": []
+    },
+    {
+      "key": "fin_accountant",
+      "name": "Jack Morris",
+      "title": "Financial Accountant",
+      "email": "fin.accountant@compass.example",
+      "department": "Finance",
+      "management": false,
+      "reportsTo": "cfo",
+      "responsibilities": []
+    },
+    {
+      "key": "hr_manager",
+      "name": "Nina Frost",
+      "title": "HR Manager",
+      "email": "hr.manager@compass.example",
+      "department": "People",
+      "management": false,
+      "reportsTo": "ceo",
+      "responsibilities": []
+    }
+  ],
+  "roles": [
+    {
+      "key": "owner_admin",
+      "name": "Administrator",
+      "description": "Company administrator: users, integrations, agent configuration and authority.",
+      "permissions": [
+        "view",
+        "view_finance",
+        "update_tasks",
+        "edit_strategy",
+        "approve_actions",
+        "configure_agents",
+        "configure_authority",
+        "manage_users",
+        "manage_integrations",
+        "approve_integration",
+        "run_investigation"
+      ]
+    },
+    {
+      "key": "ceo",
+      "name": "CEO",
+      "description": "Chief Executive: approves consequential agent actions, controls agent authority, and manages users and data sources.",
+      "permissions": [
+        "view",
+        "view_finance",
+        "update_tasks",
+        "edit_strategy",
+        "approve_actions",
+        "configure_agents",
+        "configure_authority",
+        "manage_users",
+        "manage_integrations",
+        "approve_integration",
+        "run_investigation"
+      ]
+    },
+    {
+      "key": "executive",
+      "name": "Executive",
+      "description": "Executive team member: sees performance, approves within their category rights, updates work.",
+      "permissions": [
+        "view",
+        "view_finance",
+        "update_tasks",
+        "approve_actions",
+        "run_investigation"
+      ]
+    },
+    {
+      "key": "manager",
+      "name": "Manager",
+      "description": "Owns tasks and milestones; replies to agent follow-ups.",
+      "permissions": [
+        "view",
+        "update_tasks"
+      ]
+    },
+    {
+      "key": "viewer",
+      "name": "Viewer",
+      "description": "Read-only access to strategy and operating activity (no customer-level financials).",
+      "permissions": [
+        "view"
+      ]
+    }
+  ],
+  "flightPlan": [
+    {
+      "key": "o_scale",
+      "kind": "outcome",
+      "title": "Double EBITDA and reach £30m revenue",
+      "owner": "ceo",
+      "measure": "Revenue £30m and cash EBITDA ~£20m by FY28 (draft from the value creation plan)",
+      "kpi": "revenue",
+      "due": "2028-12-31",
+      "status": "on_track"
+    },
+    {
+      "key": "o_conversion",
+      "kind": "outcome",
+      "title": "Help more of the families who come to us",
+      "owner": "sales_director",
+      "measure": "Enquiry → signed ≥ 8%; advocacy attach ≥ 70%",
+      "kpi": "enquiry_to_signed",
+      "due": "2028-12-31",
+      "status": "at_risk"
+    },
+    {
+      "key": "o_delivery",
+      "kind": "outcome",
+      "title": "Deliver faster with AI: double cases per FTE",
+      "owner": "coo",
+      "measure": "Stage 1 report in ≤ 30 days; cases per FTE doubled",
+      "kpi": "stage1_days",
+      "due": "2028-12-31",
+      "status": "on_track"
+    },
+    {
+      "key": "o_channels",
+      "kind": "outcome",
+      "title": "Diversify where families find us",
+      "owner": "marketing_director",
+      "measure": "Partners and local authorities ≥ 20% of enquiries",
+      "kpi": "enquiries",
+      "due": "2028-12-31",
+      "status": "on_track"
+    },
+    {
+      "key": "o_bolt_ons",
+      "kind": "outcome",
+      "title": "Add adjacent advocacy services through bolt-ons",
+      "owner": "ceo",
+      "measure": "Two bolt-ons completed and integrated",
+      "due": "2028-12-31",
+      "status": "on_track"
+    },
+    {
+      "key": "y_cpl",
+      "kind": "objective",
+      "parent": "o_scale",
+      "title": "Grow enquiries while holding cost per enquiry",
+      "owner": "marketing_director",
+      "measure": "≥ 2,300 enquiries a month at ≤ £140 per enquiry",
+      "kpi": "cost_per_enquiry",
+      "due": "2026-12-31",
+      "status": "at_risk"
+    },
+    {
+      "key": "y_conversion",
+      "kind": "objective",
+      "parent": "o_conversion",
+      "title": "Enquiry → signed back above 7%",
+      "owner": "sales_director",
+      "measure": "Mature cohort conversion ≥ 7%",
+      "kpi": "enquiry_to_signed",
+      "due": "2026-12-31",
+      "status": "off_track"
+    },
+    {
+      "key": "y_upsell",
+      "kind": "objective",
+      "parent": "o_conversion",
+      "title": "Advocacy attach of at least 65%",
+      "owner": "sales_director",
+      "measure": "Stage 1 sales that also buy advocacy within 90 days",
+      "kpi": "advocacy_attach",
+      "due": "2026-12-31",
+      "status": "at_risk"
+    },
+    {
+      "key": "y_turnaround",
+      "kind": "objective",
+      "parent": "o_delivery",
+      "title": "Stage 1 report issued within 40 days; DST waits under control",
+      "owner": "legal_prof",
+      "measure": "Median sold → issued ≤ 40 days; open stages past target ≤ 20%",
+      "kpi": "stage1_days",
+      "due": "2026-12-31",
+      "status": "on_track"
+    },
+    {
+      "key": "y_portal",
+      "kind": "objective",
+      "parent": "o_delivery",
+      "title": "Client portal and new case management live",
+      "owner": "special_projects",
+      "measure": "All new clients onboarded through the portal",
+      "due": "2027-03-31",
+      "status": "at_risk"
+    },
+    {
+      "key": "y_partners",
+      "kind": "objective",
+      "parent": "o_channels",
+      "title": "Partner channel to 10% of enquiries",
+      "owner": "marketing_director",
+      "measure": "IFA, GP and care-home partners ≥ 10% of enquiries",
+      "kpi": "enquiries",
+      "due": "2026-12-31",
+      "status": "on_track"
+    },
+    {
+      "key": "p_script",
+      "kind": "priority",
+      "parent": "y_conversion",
+      "title": "Re-embed the first-call script",
+      "owner": "sales_enablement",
+      "measure": "Required script steps covered on ≥ 85% of first calls",
+      "kpi": "script_adherence",
+      "start": "2026-10-01",
+      "due": "2026-12-31",
+      "status": "at_risk",
+      "milestones": [
+        {
+          "key": "m_call_review",
+          "title": "Review a sample of recent first calls against the script",
+          "owner": "sales_enablement",
+          "due": "2026-10-31",
+          "status": "done",
+          "progress": 100,
+          "lastUpdate": "2026-10-30"
+        },
+        {
+          "key": "m_training",
+          "title": "Refresher training for all specialist advisors",
+          "owner": "sales_enablement",
+          "due": "2026-12-18",
+          "status": "in_progress",
+          "progress": 40,
+          "dependsOn": [
+            "m_call_review"
+          ],
+          "lastUpdate": "2026-11-20"
+        },
+        {
+          "key": "m_qa",
+          "title": "Weekly call QA against the script",
+          "owner": "sales_ops",
+          "due": "2027-01-15",
+          "status": "not_started",
+          "progress": 0,
+          "dependsOn": [
+            "m_training"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "p_landing",
+      "kind": "priority",
+      "parent": "y_cpl",
+      "title": "Paid-search landing page performance",
+      "owner": "marketing_director",
+      "measure": "Paid search cost per enquiry back to ≤ £185",
+      "kpi": "cost_per_enquiry",
+      "start": "2026-10-01",
+      "due": "2026-12-31",
+      "status": "on_track",
+      "milestones": [
+        {
+          "key": "m_tv_review",
+          "title": "Regional TV trial review (Granada)",
+          "owner": "marketing_director",
+          "due": "2026-11-30",
+          "status": "in_progress",
+          "progress": 50,
+          "lastUpdate": "2026-11-10"
+        },
+        {
+          "key": "m_page_test",
+          "title": "A/B test the assessment landing page",
+          "owner": "marketing_director",
+          "due": "2026-12-20",
+          "status": "not_started",
+          "progress": 0
+        }
+      ]
+    },
+    {
+      "key": "p_portal",
+      "kind": "priority",
+      "parent": "y_portal",
+      "title": "Client portal phase 1",
+      "owner": "special_projects",
+      "measure": "Pilot with 50 new clients",
+      "start": "2026-10-01",
+      "due": "2026-12-31",
+      "status": "at_risk",
+      "milestones": [
+        {
+          "key": "m_zoho",
+          "title": "Zoho CRM integration for the portal",
+          "owner": "special_projects",
+          "due": "2026-11-28",
+          "status": "blocked",
+          "progress": 55,
+          "blocker": "Waiting for Zoho API sandbox access from the CRM partner",
+          "lastUpdate": "2026-11-14"
+        },
+        {
+          "key": "m_portal_pilot",
+          "title": "Portal pilot with 50 new clients",
+          "owner": "case_manager",
+          "due": "2026-12-19",
+          "status": "not_started",
+          "progress": 0,
+          "dependsOn": [
+            "m_zoho"
+          ]
+        },
+        {
+          "key": "m_portal_live",
+          "title": "Portal live for all new clients",
+          "owner": "special_projects",
+          "due": "2027-01-31",
+          "status": "not_started",
+          "progress": 0,
+          "dependsOn": [
+            "m_portal_pilot"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "p_icb",
+      "kind": "priority",
+      "parent": "y_turnaround",
+      "title": "ICB booking escalation",
+      "owner": "advocacy_director",
+      "measure": "No DST waiting more than 120 days after the Stage 1 report",
+      "kpi": "overdue_stages",
+      "start": "2026-10-01",
+      "due": "2026-12-31",
+      "status": "on_track",
+      "milestones": [
+        {
+          "key": "m_icb_tracker",
+          "title": "Weekly DST booking tracker by ICB",
+          "owner": "advocacy_director",
+          "due": "2026-11-15",
+          "status": "done",
+          "progress": 100,
+          "lastUpdate": "2026-11-12"
+        },
+        {
+          "key": "m_icb_meetings",
+          "title": "Escalation meetings with the slowest ICBs",
+          "owner": "advocacy_director",
+          "due": "2026-12-12",
+          "status": "in_progress",
+          "progress": 30,
+          "dependsOn": [
+            "m_icb_tracker"
+          ],
+          "lastUpdate": "2026-11-18"
+        }
+      ]
+    },
+    {
+      "key": "p_records",
+      "kind": "priority",
+      "parent": "y_turnaround",
+      "title": "AI medical-records summarisation in production",
+      "owner": "legal_prof",
+      "measure": "All new Stage 1 cases summarised by the records agent",
+      "kpi": "stage1_days",
+      "start": "2026-10-01",
+      "due": "2026-12-31",
+      "status": "on_track",
+      "milestones": [
+        {
+          "key": "m_records_agent",
+          "title": "Records summarisation live for the paralegal team",
+          "owner": "legal_prof",
+          "due": "2026-11-30",
+          "status": "in_progress",
+          "progress": 80,
+          "lastUpdate": "2026-11-25"
+        }
+      ]
+    },
+    {
+      "key": "p_partners",
+      "kind": "priority",
+      "parent": "y_partners",
+      "title": "IFA and care-home partner programme",
+      "owner": "marketing_director",
+      "measure": "25 active referral partners",
+      "kpi": "enquiries",
+      "start": "2026-10-01",
+      "due": "2026-12-31",
+      "status": "on_track",
+      "milestones": [
+        {
+          "key": "m_partner_pack",
+          "title": "Partner referral pack and tracking links",
+          "owner": "marketing_director",
+          "due": "2026-11-20",
+          "status": "done",
+          "progress": 100,
+          "lastUpdate": "2026-11-19"
+        }
+      ]
+    }
+  ],
+  "kpis": [
+    {
+      "key": "revenue",
+      "name": "Revenue (month)",
+      "domain": "revenue",
+      "unit": "gbp",
+      "direction": "higher",
+      "calc": "finance.revenue_month",
+      "target": null,
+      "owner": "cfo",
+      "definition": "Fee income recognised in the month from the finance system (Stage 1, advocacy, appeals, retrospective). Target is the month's budget.",
+      "tolerancePct": 3,
+      "onScorecard": false,
+      "comparable": "revenue"
+    },
+    {
+      "key": "ebitda",
+      "name": "EBITDA (month)",
+      "domain": "revenue",
+      "unit": "gbp",
+      "direction": "higher",
+      "calc": "finance.ebitda_month",
+      "target": null,
+      "owner": "cfo",
+      "definition": "Recognised revenue less operating costs in the cost ledger. Target is budget revenue less budget costs.",
+      "tolerancePct": 5,
+      "onScorecard": false,
+      "comparable": "ebitda"
+    },
+    {
+      "key": "enquiries",
+      "name": "Enquiries",
+      "domain": "marketing",
+      "unit": "count",
+      "direction": "higher",
+      "calc": "leads.enquiries_month",
+      "target": 2300,
+      "owner": "marketing_director",
+      "definition": "New enquiries received in the month, all channels (CRM)."
+    },
+    {
+      "key": "cost_per_enquiry",
+      "name": "Cost per enquiry",
+      "domain": "marketing",
+      "unit": "gbp",
+      "direction": "lower",
+      "calc": "leads.cost_per_enquiry",
+      "target": 140,
+      "owner": "marketing_director",
+      "definition": "Marketing media spend in the month divided by enquiries received in the month."
+    },
+    {
+      "key": "enquiry_to_signed",
+      "name": "Enquiry → signed",
+      "domain": "sales",
+      "unit": "pct",
+      "direction": "higher",
+      "calc": "sales.enquiry_to_signed",
+      "target": 7,
+      "owner": "sales_director",
+      "definition": "Share of a month's enquiries that signed a paid stage, measured on the latest cohort that has had 60 days to convert."
+    },
+    {
+      "key": "stage1_sales",
+      "name": "Stage 1 sales",
+      "domain": "sales",
+      "unit": "count",
+      "direction": "higher",
+      "calc": "sales.stage1_sales_month",
+      "target": 140,
+      "owner": "sales_director",
+      "definition": "Stage 1 reports sold in the month."
+    },
+    {
+      "key": "advocacy_attach",
+      "name": "Advocacy attach",
+      "domain": "sales",
+      "unit": "pct",
+      "direction": "higher",
+      "calc": "sales.advocacy_attach",
+      "target": 65,
+      "owner": "sales_director",
+      "definition": "Share of Stage 1 sales in the latest three months that also bought advocacy within 90 days."
+    },
+    {
+      "key": "script_adherence",
+      "name": "First-call script adherence",
+      "domain": "sales",
+      "unit": "pct",
+      "direction": "higher",
+      "calc": "sales.script_adherence",
+      "target": 85,
+      "owner": "sales_enablement",
+      "definition": "Average share of required script steps covered on last month's first calls (labelled from transcripts against the active script)."
+    },
+    {
+      "key": "order_intake",
+      "name": "Order intake",
+      "domain": "sales",
+      "unit": "gbp",
+      "direction": "higher",
+      "calc": "sales.order_intake_month",
+      "target": 1500000,
+      "owner": "cfo",
+      "definition": "Fees on all stages sold in the month."
+    },
+    {
+      "key": "stage1_days",
+      "name": "Stage 1 turnaround",
+      "domain": "delivery",
+      "unit": "days",
+      "direction": "lower",
+      "calc": "delivery.stage1_days",
+      "target": 40,
+      "owner": "legal_prof",
+      "definition": "Median days from Stage 1 sale to report issued, for reports issued last month."
+    },
+    {
+      "key": "overdue_stages",
+      "name": "Open stages past target",
+      "domain": "delivery",
+      "unit": "pct",
+      "direction": "lower",
+      "calc": "delivery.overdue_stages_pct",
+      "target": 5,
+      "owner": "coo",
+      "definition": "Share of open stages older than the stage's target days."
+    },
+    {
+      "key": "utilisation",
+      "name": "Utilisation",
+      "domain": "delivery",
+      "unit": "pct",
+      "direction": "higher",
+      "calc": "delivery.utilisation",
+      "target": 50,
+      "owner": "coo",
+      "definition": "Productive hours as a share of available hours across delivery teams, last month (aggregated)."
+    },
+    {
+      "key": "success_rate",
+      "name": "Successful outcomes",
+      "domain": "clients",
+      "unit": "pct",
+      "direction": "higher",
+      "calc": "clients.success_rate",
+      "target": 54,
+      "owner": "advocacy_director",
+      "definition": "Share of eligibility decisions in the last three months that found the person eligible."
+    },
+    {
+      "key": "complaints",
+      "name": "Complaints per 100 active cases",
+      "domain": "clients",
+      "unit": "ratio",
+      "direction": "lower",
+      "calc": "clients.complaints_per_100",
+      "target": 0.8,
+      "owner": "legal_client",
+      "definition": "Complaints opened last month per 100 cases active at month end."
+    },
+    {
+      "key": "opex_vs_budget",
+      "name": "Opex vs budget",
+      "domain": "cost",
+      "unit": "pct",
+      "direction": "lower",
+      "calc": "cost.opex_vs_budget",
+      "target": 100,
+      "owner": "cfo",
+      "definition": "Operating costs last month as a percentage of budget."
+    },
+    {
+      "key": "milestones_on_time",
+      "name": "Milestones on time",
+      "domain": "execution",
+      "unit": "pct",
+      "direction": "higher",
+      "calc": "execution.milestones_on_time",
+      "target": 85,
+      "owner": "coo",
+      "definition": "Share of Flight Plan milestones due to date that were completed on time."
+    }
+  ],
+  "agents": [
+    {
+      "key": "principal",
+      "objectives": [
+        "Keep Compass on course for the North Star and the current Flight Plan.",
+        "Investigate only material issues; prefer depth over breadth.",
+        "Turn every confirmed problem into an owned intervention with a measurable expected outcome, and check whether it worked."
+      ],
+      "dataDomains": [
+        "revenue",
+        "cost",
+        "people",
+        "execution",
+        "marketing",
+        "sales",
+        "delivery",
+        "clients",
+        "ma",
+        "strategy"
+      ],
+      "effort": "high",
+      "dailyBudgetPence": 4000
+    },
+    {
+      "key": "ceo",
+      "objectives": [
+        "Prepare the CEO's weekly view: what changed, what matters, what needs a decision.",
+        "Hold the company to the Flight Plan and the value creation plan."
+      ],
+      "dataDomains": [
+        "strategy",
+        "execution",
+        "revenue",
+        "cost",
+        "sales",
+        "delivery"
+      ]
+    },
+    {
+      "key": "leadgen",
+      "objectives": [
+        "Find where lead generation is getting more or less efficient: channel, campaign and landing page.",
+        "Interrogate GA4 alongside spend and CRM enquiries; separate traffic problems from conversion problems.",
+        "Recommend owned, testable changes; never change campaigns or budgets."
+      ],
+      "dataDomains": [
+        "marketing",
+        "sales"
+      ]
+    },
+    {
+      "key": "conversion",
+      "objectives": [
+        "Find what makes first calls convert, from transcripts labelled against the script and the families' real outcomes.",
+        "Compare recent calls with what has worked historically and surface the gaps.",
+        "Report patterns by script step, call type, channel and team only; never assess named advisors."
+      ],
+      "dataDomains": [
+        "sales",
+        "marketing"
+      ]
+    },
+    {
+      "key": "delivery",
+      "objectives": [
+        "Keep cases moving: Stage 1 turnaround, DST bookings and appeal deadlines.",
+        "Find bottlenecks by stage, waiting reason and ICB area, and the capacity behind them."
+      ],
+      "dataDomains": [
+        "delivery",
+        "clients",
+        "people"
+      ]
+    },
+    {
+      "key": "outcomes",
+      "objectives": [
+        "Watch success rates, withdrawals and complaints, and link them to their causes in delivery and sales."
+      ],
+      "dataDomains": [
+        "clients",
+        "delivery"
+      ]
+    },
+    {
+      "key": "cost",
+      "objectives": [
+        "Explain material cost variances against budget, especially marketing media.",
+        "Never cut or commit spend on its own authority."
+      ],
+      "dataDomains": [
+        "cost",
+        "people",
+        "marketing"
+      ]
+    },
+    {
+      "key": "execution",
+      "objectives": [
+        "Keep Flight Plan priorities and milestones moving; chase blocked and stale work with owners."
+      ],
+      "dataDomains": [
+        "execution",
+        "strategy"
+      ]
+    },
+    {
+      "key": "ma",
+      "objectives": [
+        "Maintain the bolt-on pipeline against the M&A thesis: adjacent advocacy and later-life services."
+      ],
+      "dataDomains": [
+        "ma",
+        "strategy"
+      ]
+    }
+  ],
+  "authority": [
+    {
+      "agent": "*",
+      "category": "record_findings",
+      "mode": "auto"
+    },
+    {
+      "agent": "*",
+      "category": "commission_investigation",
+      "mode": "auto"
+    },
+    {
+      "agent": "*",
+      "category": "internal_task",
+      "mode": "auto",
+      "limits": {
+        "maxPerDay": 20
+      }
+    },
+    {
+      "agent": "*",
+      "category": "internal_message",
+      "mode": "auto",
+      "limits": {
+        "maxPerDay": 30
+      }
+    },
+    {
+      "agent": "*",
+      "category": "escalation",
+      "mode": "auto",
+      "limits": {
+        "maxPerDay": 5
+      }
+    },
+    {
+      "agent": "*",
+      "category": "management_report",
+      "mode": "auto"
+    },
+    {
+      "agent": "*",
+      "category": "pipeline_update",
+      "mode": "off"
+    },
+    {
+      "agent": "ma",
+      "category": "pipeline_update",
+      "mode": "auto",
+      "limits": {
+        "maxPerDay": 5
+      }
+    },
+    {
+      "agent": "principal",
+      "category": "pipeline_update",
+      "mode": "auto"
+    },
+    {
+      "agent": "*",
+      "category": "crm_internal_task",
+      "mode": "approval"
+    },
+    {
+      "agent": "*",
+      "category": "external_communication",
+      "mode": "approval"
+    },
+    {
+      "agent": "*",
+      "category": "commercial_concession",
+      "mode": "approval"
+    },
+    {
+      "agent": "*",
+      "category": "pricing_change",
+      "mode": "approval"
+    },
+    {
+      "agent": "*",
+      "category": "financial_commitment",
+      "mode": "approval"
+    },
+    {
+      "agent": "*",
+      "category": "contract_change",
+      "mode": "approval"
+    },
+    {
+      "agent": "*",
+      "category": "strategy_change",
+      "mode": "approval"
+    },
+    {
+      "agent": "*",
+      "category": "personnel_decision",
+      "mode": "off"
+    },
+    {
+      "agent": "*",
+      "category": "record_change",
+      "mode": "approval"
+    }
+  ],
+  "dataSources": [
+    {
+      "key": "ga4",
+      "name": "Google Analytics 4",
+      "provider": "google_analytics",
+      "domains": [
+        "marketing"
+      ],
+      "mode": "simulated",
+      "config": {
+        "propertyId": null,
+        "dimensions": [
+          "sessionDefaultChannelGroup",
+          "landingPage",
+          "sessionCampaignName"
+        ],
+        "keyEvents": [
+          "generate_lead",
+          "click_to_call"
+        ]
+      }
+    },
+    {
+      "key": "google_ads",
+      "name": "Google Ads and media spend",
+      "provider": "google_ads",
+      "domains": [
+        "marketing",
+        "cost"
+      ],
+      "mode": "simulated",
+      "config": {}
+    },
+    {
+      "key": "zoho_crm",
+      "name": "Zoho CRM (enquiries and cases)",
+      "provider": "zoho",
+      "domains": [
+        "sales",
+        "delivery",
+        "clients"
+      ],
+      "mode": "simulated",
+      "config": {
+        "modules": [
+          "Leads",
+          "Deals",
+          "Cases"
+        ]
+      }
+    },
+    {
+      "key": "telephony",
+      "name": "Call recordings and transcripts",
+      "provider": "telephony",
+      "domains": [
+        "sales"
+      ],
+      "mode": "simulated",
+      "config": {
+        "redaction": "at source"
+      }
+    },
+    {
+      "key": "finance",
+      "name": "Finance system",
+      "provider": "finance",
+      "domains": [
+        "revenue",
+        "cost",
+        "people"
+      ],
+      "mode": "simulated",
+      "config": {
+        "tables": [
+          "finance_monthly",
+          "cost_ledger",
+          "budgets",
+          "headcount_monthly",
+          "capacity_monthly"
+        ]
+      }
+    },
+    {
+      "key": "m365",
+      "name": "Microsoft 365 documents",
+      "provider": "microsoft_graph",
+      "domains": [
+        "strategy",
+        "ma"
+      ],
+      "mode": "simulated",
+      "config": {
+        "folders": [
+          "Board"
+        ]
+      }
+    },
+    {
+      "key": "ma_sources",
+      "name": "Approved M&A sources",
+      "provider": "companies_house",
+      "domains": [
+        "ma"
+      ],
+      "mode": "simulated",
+      "config": {}
+    }
+  ],
+  "revenueEngine": {
+    "channels": [
+      {
+        "key": "google_ppc",
+        "name": "Google paid search",
+        "ga4Channels": [
+          "Paid Search"
+        ],
+        "paid": true
+      },
+      {
+        "key": "regional_tv",
+        "name": "Regional TV",
+        "ga4Channels": [],
+        "paid": true
+      },
+      {
+        "key": "organic_search",
+        "name": "Organic search",
+        "ga4Channels": [
+          "Organic Search"
+        ]
+      },
+      {
+        "key": "direct_brand",
+        "name": "Direct and brand",
+        "ga4Channels": [
+          "Direct"
+        ]
+      },
+      {
+        "key": "reviews_referral",
+        "name": "Reviews and referral sites",
+        "ga4Channels": [
+          "Referral"
+        ]
+      },
+      {
+        "key": "partners",
+        "name": "Referral partners (IFA, GP, care homes)",
+        "ga4Channels": []
+      }
+    ],
+    "stages": [
+      {
+        "key": "stage1_report",
+        "name": "Stage 1 assessment report",
+        "order": 1,
+        "feePence": 740000,
+        "targetDays": 45,
+        "description": "Evidence report and letter of representation on eligibility, after medical records are obtained."
+      },
+      {
+        "key": "advocacy",
+        "name": "Checklist and DST advocacy",
+        "order": 2,
+        "feePence": 390000,
+        "targetDays": 150,
+        "description": "An advocate represents the family at the Checklist and the DST meeting with the ICB."
+      },
+      {
+        "key": "stage2_appeal",
+        "name": "Stage 2 appeal (ICB local resolution)",
+        "order": 3,
+        "feePence": 640000,
+        "targetDays": 45,
+        "follows": {
+          "stage": "advocacy",
+          "outcome": "ineligible"
+        },
+        "description": "Appeal against an ineligible DST decision."
+      },
+      {
+        "key": "nhse_irp",
+        "name": "NHS England Independent Review Panel",
+        "order": 4,
+        "feePence": 720000,
+        "targetDays": 45,
+        "follows": {
+          "stage": "stage2_appeal",
+          "outcome": "ineligible"
+        },
+        "description": "Appeal to NHS England after local resolution."
+      },
+      {
+        "key": "retrospective",
+        "name": "Retrospective claim",
+        "order": 5,
+        "feePence": 520000,
+        "targetDays": 130,
+        "description": "Claim for refund of care fees already paid."
+      }
+    ],
+    "teams": [
+      {
+        "key": "sales",
+        "name": "Sales and new enquiries",
+        "stages": []
+      },
+      {
+        "key": "paralegal",
+        "name": "Paralegal",
+        "stages": [
+          "stage1_report",
+          "stage2_appeal",
+          "nhse_irp",
+          "retrospective"
+        ]
+      },
+      {
+        "key": "advocacy",
+        "name": "Advocacy",
+        "stages": [
+          "advocacy"
+        ]
+      },
+      {
+        "key": "case_management",
+        "name": "Case management",
+        "stages": []
+      },
+      {
+        "key": "review",
+        "name": "Review",
+        "stages": [
+          "stage1_report"
+        ]
+      },
+      {
+        "key": "clinical",
+        "name": "Clinical specialists",
+        "stages": []
+      },
+      {
+        "key": "management",
+        "name": "Management and admin",
+        "stages": []
+      }
+    ],
+    "scripts": [
+      {
+        "key": "first_call",
+        "name": "Specialist advisor first call",
+        "callType": "first_call",
+        "version": 1,
+        "steps": [
+          {
+            "key": "intro_consent",
+            "title": "Introduce and confirm consent",
+            "guidance": "Introduce the team, say the call is recorded, and confirm who the enquiry is about.",
+            "cues": [
+              "this call is recorded",
+              "who are we speaking about"
+            ]
+          },
+          {
+            "key": "situation",
+            "title": "Understand the care situation",
+            "guidance": "Where the person lives (home or care home) and the care they receive day to day.",
+            "cues": [
+              "where your",
+              "tell me about the care",
+              "living now"
+            ]
+          },
+          {
+            "key": "dst_domains",
+            "title": "Walk through the DST care domains",
+            "guidance": "Ask about the care domains the NHS assesses (behaviour, cognition, mobility, nutrition, continence, breathing, medication, skin).",
+            "cues": [
+              "care domains",
+              "cognition, mobility"
+            ]
+          },
+          {
+            "key": "process_stage",
+            "title": "Establish where they are in the CHC process",
+            "guidance": "Checklist done? DST booked? Any previous decision from the ICB?",
+            "cues": [
+              "checklist",
+              "decision support tool"
+            ]
+          },
+          {
+            "key": "case_strength",
+            "title": "Give an honest view of case strength",
+            "guidance": "Strong / good / balanced, with the reasons, using the qualification matrix.",
+            "cues": [
+              "in our view this is"
+            ]
+          },
+          {
+            "key": "fees_plan",
+            "title": "Explain fixed fees and the payment plan",
+            "guidance": "Fixed fee per stage paid upfront; not no-win-no-fee; three-instalment plan available.",
+            "cues": [
+              "fixed fee per stage",
+              "payment plan"
+            ]
+          },
+          {
+            "key": "evidence",
+            "title": "Share outcomes evidence",
+            "guidance": "Success rate versus the national average and independent reviews.",
+            "cues": [
+              "three times more likely",
+              "trustpilot"
+            ],
+            "required": false
+          },
+          {
+            "key": "next_step",
+            "title": "Agree a dated next step",
+            "guidance": "Send the proposal and book a specific time to go through it.",
+            "cues": [
+              "can we book",
+              "let's book"
+            ]
+          },
+          {
+            "key": "summary_close",
+            "title": "Summarise and invite questions",
+            "guidance": "Summarise what was agreed and ask for questions.",
+            "cues": [
+              "to summarise"
+            ],
+            "required": false
+          }
+        ]
+      }
+    ],
+    "objections": [
+      {
+        "key": "price",
+        "name": "Price / affordability",
+        "cues": [
+          "expensive",
+          "afford",
+          "a lot of money"
+        ],
+        "responses": [
+          "spread the cost",
+          "compared with care fees"
+        ]
+      },
+      {
+        "key": "think",
+        "name": "Needs to think / consult family",
+        "cues": [
+          "think about it"
+        ],
+        "responses": [
+          "what would help you decide",
+          "talk it through with"
+        ]
+      },
+      {
+        "key": "already",
+        "name": "Already assessed / negative checklist",
+        "cues": [
+          "already been assessed",
+          "already had a checklist"
+        ],
+        "responses": [
+          "can still challenge",
+          "review the decision"
+        ]
+      },
+      {
+        "key": "diy",
+        "name": "Do it ourselves",
+        "cues": [
+          "do it ourselves"
+        ],
+        "responses": [
+          "on their own",
+          "do it themselves"
+        ]
+      },
+      {
+        "key": "nwnf",
+        "name": "Expects no win, no fee",
+        "cues": [
+          "no win no fee"
+        ],
+        "responses": [
+          "don't work on a contingency"
+        ]
+      }
+    ],
+    "conversionWindowDays": 60,
+    "ga4": {
+      "propertyId": null,
+      "enquiryEvent": "generate_lead",
+      "callEvent": "click_to_call"
+    }
+  },
+  "reporting": {
+    "mondayReport": {
+      "weekday": 1,
+      "hour": 7
+    },
+    "monitorIntervalMinutes": 60
+  },
+  "thresholds": {
+    "arrMonthlyDeclinePct": 1,
+    "arrMinMovementPence": 5000000,
+    "renewalWindowDays": 120,
+    "renewalRiskScore": 60,
+    "costVariancePct": 10,
+    "costMinVariancePence": 2500000,
+    "milestoneSlipDays": 7,
+    "staleUpdateDays": 21,
+    "pipelineCoverageMin": 3,
+    "maStaleDays": 45,
+    "costPerLeadRisePct": 20,
+    "leadConversionDropPts": 1,
+    "minSample": 30,
+    "upsellDropPts": 5,
+    "stageOverdueSharePct": 25,
+    "complaintsPer100Cases": 0.8
+  },
+  "maStrategy": {
+    "thesis": "Acquire specialist advocacy and later-life services businesses that serve the same families (older people and their relatives) or the same referrers, where Compass's lead engine and case-delivery model can be applied.",
+    "criteria": {
+      "sectors": [
+        "EHCP / SEN advocacy",
+        "adult social care advocacy",
+        "Court of Protection deputyship",
+        "wills, LPA and later-life planning",
+        "medico-legal reporting"
+      ],
+      "geographies": [
+        "UK"
+      ],
+      "minRevenuePence": 100000000,
+      "maxRevenuePence": 1000000000,
+      "mustHave": [
+        "fee-based advocacy or advice",
+        "UK families as clients"
+      ]
+    }
+  },
+  "runtime": {
+    "reasoner": "rules",
+    "defaultModel": "claude-opus-5-5",
+    "dailyBudgetPence": 10000,
+    "monthlyBudgetPence": 200000
+  },
+  "demo": {
+    "users": [
+      {
+        "email": "ceo@compass.example",
+        "role": "ceo",
+        "person": "ceo"
+      },
+      {
+        "email": "cfo@compass.example",
+        "role": "executive",
+        "person": "cfo"
+      },
+      {
+        "email": "sales.director@compass.example",
+        "role": "executive",
+        "person": "sales_director"
+      },
+      {
+        "email": "coo@compass.example",
+        "role": "executive",
+        "person": "coo"
+      },
+      {
+        "email": "marketing.director@compass.example",
+        "role": "executive",
+        "person": "marketing_director"
+      },
+      {
+        "email": "admin@compass.example",
+        "role": "owner_admin",
+        "person": null
+      }
+    ]
+  }
+}

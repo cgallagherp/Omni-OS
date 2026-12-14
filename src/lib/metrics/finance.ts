@@ -3,7 +3,8 @@
 // EBITDA = recognised revenue − operating costs (the cost ledger for actuals, budgets for plan),
 // so it ties exactly to Cost Intelligence. Missing data gives null, never zero.
 
-export type FinanceLine = "recurring_revenue" | "services_revenue";
+/** revenue line as the finance system reports it (recurring_revenue, services_revenue, stage1_fees …) */
+export type FinanceLine = string;
 export type Scenario = "actual" | "budget";
 export interface FinanceRow { month: string; line: FinanceLine; scenario: Scenario; amount_pence: number }
 export interface CostRow { month: string; amount_pence: number }
