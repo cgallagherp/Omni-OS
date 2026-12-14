@@ -1,0 +1,59 @@
+// Definitions for the Revenue Engine (claims-services model), shown on its Definitions tab and in
+// each figure's provenance popover. The numbers come from src/lib/metrics/claims.ts, calls.ts and
+// claims-kpis.ts (named in `calc`); nothing here calculates.
+import type { Definition } from "./panels";
+import type { Provenance } from "./provenance";
+import type { DataStatus } from "./status";
+
+export const ENGINE_DEFS: Definition[] = [
+  // lead generation
+  { key: "sessions", name: "Sessions and engagement", unit: "count, %", definition: "GA4 sessions by channel and landing page for the month; engagement rate is engaged sessions as a share of sessions. Aggregates only — no user-level data is held.", formula: "Σ sessions; Σ engaged_sessions ÷ Σ sessions", source: "web_analytics_daily (GA4)", calc: "claims.channelPerformance" },
+  { key: "form_rate", name: "Enquiry-form rate", unit: "%", definition: "GA4 key event “enquiry form submitted” as a share of sessions, by channel or landing page. A landing-page change is compared with the three months before.", formula: "Σ enquiry_forms ÷ Σ sessions", source: "web_analytics_daily (GA4)", calc: "claims.channelPerformance / claims.landingPages" },
+  { key: "enquiries", name: "Enquiries", unit: "count", definition: "New enquiries recorded in the CRM in the month, by the channel they came from (web form, phone, referral or partner).", formula: "count(enquiries.received_at in month)", source: "enquiries (CRM)", calc: "claims-kpis leads.enquiries_month" },
+  { key: "cost_per_enquiry", name: "Cost per enquiry", unit: "pence", definition: "Marketing spend in the month divided by enquiries received in the month. By channel, only channels with recorded spend have a cost.", formula: "Σ marketing spend ÷ enquiries", source: "marketing_spend_monthly, enquiries", calc: "claims-kpis leads.cost_per_enquiry / claims.channelPerformance" },
+  { key: "cost_per_sale", name: "Cost per sale", unit: "pence", definition: "Channel spend in the month divided by that month's enquiries that have signed so far. The cohort keeps converting for the conversion window, so recent months overstate it.", formula: "Σ spend ÷ signed (cohort)", source: "marketing_spend_monthly, enquiries", calc: "claims.channelPerformance" },
+  // funnel
+  { key: "funnel", name: "Enquiry funnel (cohort)", unit: "count, %", definition: "Enquiries received in a month, followed through free assessment, qualification (strong or good case), proposal and signing. Every rate is a share of the cohort's enquiries; later events are credited to the month the enquiry arrived.", formula: "assessed ÷ enquiries … signed ÷ enquiries", source: "enquiries (CRM)", calc: "claims.funnel / claims.funnelByMonth" },
+  { key: "maturity", name: "Cohort maturity", unit: "days", definition: "A cohort is mature once the conversion window has passed since the end of its month. Immature cohorts are still converting: their rates are shown as “maturing” and never as a fall.", formula: "days since month end ≥ conversion window", source: "enquiries", calc: "claims.funnelByMonth (mature) / claims.lastMatureCohort" },
+  { key: "enquiry_to_signed", name: "Enquiry → signed", unit: "%", definition: "Share of a month's enquiries that signed a first paid stage, measured on the latest mature cohort.", formula: "signed ÷ enquiries (latest mature cohort)", source: "enquiries (CRM)", calc: "claims-kpis sales.enquiry_to_signed" },
+  // orders and income
+  { key: "order_intake", name: "Order intake", unit: "pence", definition: "Fees on stages sold in the month (the fixed fee in force when the stage was sold), by stage.", formula: "Σ case_stages.fee_pence where sold in month", source: "case_stages (CRM)", calc: "claims.orderIntake / claims-kpis sales.order_intake_month" },
+  { key: "fee_income", name: "Fee income", unit: "pence", definition: "Revenue recognised by the finance system, by line (Stage 1, advocacy, appeal and retrospective fees), against the month's budget. Not derived from order intake.", formula: "Σ finance_monthly (actual) by line", source: "finance_monthly", calc: "finance.revenueMonth" },
+  { key: "income_per_fte", name: "Fee income per FTE (annualised)", unit: "pence", definition: "Recognised fee income for the month × 12 divided by total FTE at month end.", formula: "income × 12 ÷ FTE", source: "finance_monthly, headcount_monthly", calc: "revenue-engine.incomeProductivity" },
+  { key: "opex_to_income", name: "Operating cost to fee income", unit: "%", definition: "Operating cost in the ledger for the month as a share of recognised fee income for the month.", formula: "Σ cost_ledger ÷ income", source: "cost_ledger, finance_monthly", calc: "revenue-engine.incomeProductivity" },
+  { key: "stage1_sales", name: "Stage 1 sales", unit: "count", definition: "Stage 1 assessment reports sold in the month.", formula: "count(stage1_report sold in month)", source: "case_stages", calc: "claims-kpis sales.stage1_sales_month" },
+  { key: "attach", name: "Advocacy attach", unit: "%", definition: "Share of Stage 1 sales in a month that went on to buy advocacy within 90 days. A cohort needs 90 days to show its attach; younger cohorts are flagged as maturing.", formula: "bought advocacy ≤ 90 days ÷ Stage 1 sold", source: "case_stages", calc: "claims.attachRate / claims-kpis sales.advocacy_attach" },
+  { key: "follow_on", name: "Follow-on rate", unit: "%", definition: "Of stage decisions with the configured outcome in the month (e.g. advocacy found ineligible), the share whose family bought the follow-on stage (e.g. a Stage 2 appeal).", formula: "bought next stage ÷ decisions with outcome", source: "case_stages", calc: "claims.followOnRate" },
+  // pipeline
+  { key: "open_stages", name: "Open stages and past target", unit: "count, %", definition: "Stages sold but not yet submitted (report issued, DST held, appeal lodged) and not withdrawn. Past target: open longer than the stage's target days from sale.", formula: "open = sold, not submitted; past target = days since sold > target", source: "case_stages", calc: "claims.stagePipeline / claims-kpis delivery.overdue_stages_pct" },
+  { key: "waiting", name: "Waiting reasons", unit: "count", definition: "What each open stage is waiting on, as recorded in case management (medical records, ICB booking, the client …). “in progress” when nothing is recorded.", formula: "count by waiting_on", source: "case_stages.waiting_on", calc: "claims.stagePipeline" },
+  { key: "awaiting_decision", name: "Awaiting decision", unit: "count", definition: "Stages submitted to the ICB or NHS England and not yet decided.", formula: "submitted, not decided, not withdrawn", source: "case_stages", calc: "claims.stagePipeline" },
+  { key: "days_to_submit", name: "Median days to submit", unit: "days", definition: "Median days from sale to submission for stages submitted in the window.", formula: "median(submitted_at − sold_at)", source: "case_stages", calc: "claims.stagePipeline / claims-kpis delivery.stage1_days" },
+  { key: "success", name: "Decisions and success rate", unit: "count, %", definition: "Stage decisions in the window (withdrawals excluded) and the share that were eligible, partially eligible or refunded.", formula: "positive decisions ÷ decisions", source: "case_stages", calc: "claims.stagePipeline / claims-kpis clients.success_rate" },
+  { key: "ageing", name: "Ageing of open stages", unit: "days", definition: "Open stages by days since sale, in bands; bands beyond the stage's target are highlighted.", formula: "today − sold_at", source: "case_stages", calc: "revenue-engine.ageing (over claims rows)" },
+  { key: "region", name: "ICB region", unit: "", definition: "The integrated care board area of the case. Region figures sum the stage measures above for cases in that area.", formula: "stagePipeline by cases.region", source: "cases.region, case_stages", calc: "revenue-engine.regionPipeline" },
+  // calls
+  { key: "labels", name: "Call labels", unit: "", definition: "Each first call's redacted transcript is labelled against the active call script: every step covered or missed, and the objections the family raised and whether they were handled. Labels are data; the rates below are plain arithmetic over labels and real outcomes. A model never computes a rate.", formula: "call_assessments.steps / features", source: "call_transcripts, call_assessments, call_scripts", calc: "calls.labelTranscript (rules) or the agent's labeller" },
+  { key: "converted", name: "Call converted", unit: "", definition: "The call's enquiry signed within the conversion window after the call. Calls whose window is still open are excluded from conversion figures.", formula: "signed_at within window of started_at", source: "calls, enquiries", calc: "calls.callConverted" },
+  { key: "adherence", name: "Script adherence", unit: "%", definition: "Share of a month's labelled calls that covered each script step; required-step coverage is covered required steps ÷ (calls × required steps).", formula: "covered ÷ calls", source: "call_assessments", calc: "calls.scriptAdherence / claims-kpis sales.script_adherence" },
+  { key: "step_conversion", name: "Step conversion and lift", unit: "%, pts", definition: "Conversion of calls that covered a step against calls that missed it; lift is the difference in points. Significance is a two-sided two-proportion z-test (p < 0.05). Groups smaller than the minimum sample are shown as “too few”. Association, not proof of cause.", formula: "conv(covered) − conv(missed); pooled z-test", source: "call_assessments, enquiries", calc: "calls.stepConversion / calls.twoProportionP" },
+  { key: "winning_profile", name: "What worked historically", unit: "%, pts", definition: "How often converting calls in the baseline covered each step, against how often recent calls do. A positive gap on a step with historical lift is a pattern being lost.", formula: "coverage(baseline winners) − coverage(recent)", source: "call_assessments, enquiries", calc: "calls.winningProfile" },
+  { key: "step_pairs", name: "Step pairs", unit: "pts", definition: "Pairs of steps whose joint coverage converts significantly better than covering neither.", formula: "conv(both) − conv(neither)", source: "call_assessments", calc: "calls.stepPairs" },
+  { key: "objections", name: "Objection handling", unit: "%, pts", definition: "How often each objection is raised, and conversion when the advisor's response was a recognised good response vs not.", formula: "conv(handled) − conv(not handled)", source: "call_assessments.features", calc: "calls.objectionPatterns" },
+  { key: "group_conversion", name: "Conversion by group", unit: "%", definition: "Call conversion by call type, channel, team or duration band. Teams only — never an individual advisor.", formula: "converted ÷ decided calls", source: "calls, call_assessments", calc: "calls.groupConversion / calls.durationBand" },
+];
+
+const ALL = new Map(ENGINE_DEFS.map((d) => [d.key, d]));
+
+export function eprov(key: string, period: string, synthetic: boolean, status: DataStatus = "complete", drill?: string): Provenance {
+  const d = ALL.get(key)!;
+  return { name: d.name, definition: d.definition, formula: d.formula, source: d.source, calc: d.calc, period, status, synthetic, drill };
+}
+
+/** Provenance key for a headline KPI calc. */
+export const CALC_DEF: Record<string, string> = {
+  "leads.enquiries_month": "enquiries", "leads.cost_per_enquiry": "cost_per_enquiry", "sales.enquiry_to_signed": "enquiry_to_signed",
+  "sales.stage1_sales_month": "stage1_sales", "sales.advocacy_attach": "attach", "sales.order_intake_month": "order_intake",
+  "finance.revenue_month": "fee_income", "clients.success_rate": "success", "sales.script_adherence": "adherence",
+  "delivery.overdue_stages_pct": "open_stages", "delivery.stage1_days": "days_to_submit",
+};

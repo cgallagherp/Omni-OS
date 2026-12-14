@@ -26,3 +26,22 @@ This is the same demonstration instance as `docs/deploy-railway.md`: simulated d
 
 ## Turning it off
 Delete the three resources, or the Blueprint, in Render. This deletes the database and the CEO's account.
+
+## A second demo: Compass CHC
+Compass CHC runs as its **own** instance from `render-compass.yaml`. It has its own database, web app, worker, address and CEO login. The Infoshare+ instance above is not touched. Both deploy from branch `omni-os-v2`; the only difference is `OS_COMPANY_CONFIG=config/compass-chc.json`.
+
+1. In Render, click **New → Blueprint** and choose **cgallagherp/Omni-OS**, branch **`omni-os-v2`**.
+2. Set **Blueprint Path** to **`render-compass.yaml`**. This field is under the branch; it defaults to `render.yaml`.
+3. Render lists `omni-compass-web`, `omni-compass-runtime` and `omni-compass-db`, and asks for the Compass CEO's email, name and temporary password (12+ characters).
+4. Click **Apply**. On **omni-compass-web**, the pre-deploy log should show:
+   - `loaded the simulated Compass CHC dataset`;
+   - `disabled 6 demonstration accounts`;
+   - `CEO account ready`.
+
+   The first setup takes a minute or two longer than Infoshare+, because it loads about two years of simulated enquiries, calls and cases.
+5. Sign in at the **omni-compass-web** address. Then delete `OS_DEMO_CEO_PASSWORD` from its Environment.
+6. Send the CEO the address, `docs/demo-welcome-compass.md` and, separately, the password.
+
+**Cost:** another ~$20 a month (web, worker and database).
+
+**Google Analytics and call transcripts:** the Compass demo uses simulated GA4 data and simulated, redacted transcripts. Connecting the real GA4 property is read-only and needs your explicit approval; see `docs/connectors.md`.

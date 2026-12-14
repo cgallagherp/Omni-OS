@@ -7,6 +7,8 @@ import { ExportButton, PeriodControls } from "@/components/intelligence/controls
 import { TimeSeries } from "@/components/intelligence/charts";
 import { KpiTile } from "@/components/intelligence/panels";
 import { prov } from "@/components/intelligence/definitions";
+import { eprov } from "@/components/intelligence/engine-definitions";
+import { incomeProductivity, isClaims } from "@/lib/data/revenue-engine";
 import { fmt } from "@/components/intelligence/format";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +24,10 @@ export default async function People({ params, searchParams }: { params: Promise
   const hasPrior = prior.every((m) => i.costMonths.includes(m));
   const series = productivitySeries(b.headcount, b.arr, b.ledger, i.costMonths.filter((m) => m <= end));
   const now = series[series.length - 1], before = hasPrior ? series.find((x) => x.month === prior[prior.length - 1]) ?? null : null;
+  // claims-services companies have no ARR: fee income (finance system) is the productivity base
+  const claims = isClaims(b);
+  const incBy = new Map((claims ? incomeProductivity(b, series.map((x) => x.month)) : []).map((x) => [x.month, x]));
+  const incNow = now ? incBy.get(now.month) ?? null : null, incBefore = before ? incBy.get(before.month) ?? null : null;
   const deps = departmentView(b.headcount, period.months, hasPrior ? prior : []);
   const at = monthLabel(end, true);
   return (
@@ -36,8 +42,17 @@ export default async function People({ params, searchParams }: { params: Promise
         <KpiTile label="Open roles" value={now?.openRoles ?? null} unit="count" direction="neutral" compare={{ label: "Prior period", value: before?.openRoles ?? null }} provenance={prov("fte", at, syn)} />
         <KpiTile label="Employment cost (month)" value={now?.employment ?? null} unit="pence" direction="neutral" compare={{ label: "Prior period", value: before?.employment ?? null }} provenance={prov("cost_per_fte", at, syn, "complete")} />
         <KpiTile label="Cost per FTE (annualised)" value={now?.costPerFte ?? null} unit="pence" direction="neutral" compare={{ label: "Prior period", value: before?.costPerFte ?? null }} provenance={prov("cost_per_fte", at, syn, "complete")} />
-        <KpiTile label="ARR per FTE" value={now?.arrPerFte ?? null} unit="pence" direction="higher" compare={{ label: "Prior period", value: before?.arrPerFte ?? null }} provenance={prov("arr_per_fte", at, syn, "complete")} />
-        <KpiTile label="Operating cost to ARR" value={now?.opexToArrPct ?? null} unit="pct" direction="lower" compare={{ label: "Prior period", value: before?.opexToArrPct ?? null }} provenance={prov("opex_to_arr", at, syn, "complete")} />
+        {claims ? (
+          <>
+            <KpiTile label="Fee income per FTE" value={incNow?.incomePerFte ?? null} unit="pence" direction="higher" compare={{ label: "Prior period", value: incBefore?.incomePerFte ?? null }} provenance={eprov("income_per_fte", at, syn, incNow?.incomePerFte == null ? "missing" : "complete")} />
+            <KpiTile label="Operating cost to fee income" value={incNow?.costToIncomePct ?? null} unit="pct" direction="lower" compare={{ label: "Prior period", value: incBefore?.costToIncomePct ?? null }} provenance={eprov("opex_to_income", at, syn, incNow?.costToIncomePct == null ? "missing" : "complete")} />
+          </>
+        ) : (
+          <>
+            <KpiTile label="ARR per FTE" value={now?.arrPerFte ?? null} unit="pence" direction="higher" compare={{ label: "Prior period", value: before?.arrPerFte ?? null }} provenance={prov("arr_per_fte", at, syn, "complete")} />
+            <KpiTile label="Operating cost to ARR" value={now?.opexToArrPct ?? null} unit="pct" direction="lower" compare={{ label: "Prior period", value: before?.opexToArrPct ?? null }} provenance={prov("opex_to_arr", at, syn, "complete")} />
+          </>
+        )}
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
         <Card>
@@ -45,8 +60,8 @@ export default async function People({ params, searchParams }: { params: Promise
           <CardContent><TimeSeries unit="fte" height={220} data={series.map((x) => ({ label: monthLabel(x.month), fte: x.hasHeadcount ? x.fte : null, open: x.openRoles }))} series={[{ key: "fte", label: "FTE" }, { key: "open", label: "Open roles", type: "bar", color: "var(--chart-muted)" }]} /></CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle>ARR per FTE and cost per FTE</CardTitle><span className="text-xs text-muted-foreground">Cost per FTE annualised</span></CardHeader>
-          <CardContent><TimeSeries height={220} data={series.map((x) => ({ label: monthLabel(x.month), arr: x.arrPerFte, cost: x.costPerFte }))} series={[{ key: "arr", label: "ARR per FTE" }, { key: "cost", label: "Employment cost per FTE", color: "var(--chart-2)" }]} /></CardContent>
+          <CardHeader><CardTitle>{claims ? "Fee income per FTE and cost per FTE" : "ARR per FTE and cost per FTE"}</CardTitle><span className="text-xs text-muted-foreground">{claims ? "Both annualised" : "Cost per FTE annualised"}</span></CardHeader>
+          <CardContent><TimeSeries height={220} data={series.map((x) => ({ label: monthLabel(x.month), arr: claims ? incBy.get(x.month)?.incomePerFte ?? null : x.arrPerFte, cost: x.costPerFte }))} series={[{ key: "arr", label: claims ? "Fee income per FTE" : "ARR per FTE" }, { key: "cost", label: "Employment cost per FTE", color: "var(--chart-2)" }]} /></CardContent>
         </Card>
       </div>
       <Card>

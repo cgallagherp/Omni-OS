@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CheckCircle2, XCircle } from "lucide-react";
-import { loadIntel } from "@/lib/data/intelligence";
+import { loadRevenueIntel } from "@/lib/data/intelligence";
 import { addMonths, bridge, monthsBetween } from "@/lib/metrics/revenue";
 import { bridgeView, monthLabel, revenueChecks } from "@/lib/metrics/intelligence";
 import { PageHeader } from "@/components/os/page";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Revenue data quality" };
 
 export default async function RevenueQuality({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const i = await loadIntel(slug);
+  const i = await loadRevenueIntel(slug);
   const b = i.b;
   const checks = revenueChecks({ arr: b.arr, customers: b.customers, products: b.products, usage: b.usage, firstMonth: i.firstMonth, lastMonth: b.lastMonth, today: b.today });
   const months = monthsBetween(addMonths(i.firstMonth, 1), b.lastMonth).reverse();

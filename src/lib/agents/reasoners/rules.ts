@@ -12,6 +12,7 @@ import type {
   ReviewDecision, ReviewInput, ToolCaller, TriageDecision, TriageInput,
 } from "../types";
 import type { FindingOut } from "../types";
+import { CLAIMS_COMMISSION, decideClaims, investigateClaims } from "./rules-claims";
 
 const pounds = (n: number) => `£${Math.round(Math.abs(n)).toLocaleString("en-GB")}`;
 const addDays = (d: string, n: number) => new Date(new Date(d).getTime() + n * 86_400_000).toISOString().slice(0, 10);
@@ -27,6 +28,7 @@ const COMMISSION: Record<string, { agent: AgentKey; question: (o: Out) => string
   integration: [{ agent: "integration", question: (o) => o.detector === "integration.no_plan" ? "Build a draft integration playbook from the acquisition documents and management objectives, citing the documents for every item." : "Which integration items are overdue or at dependency risk, who owns them, and what is needed to recover?" }],
   ma: [{ agent: "ma", question: () => "Which targets have stalled or fall outside the agreed thesis, and what should happen to each?" }],
   ops: [],
+  ...CLAIMS_COMMISSION,
 };
 
 function personBy(b: Business, re: RegExp) {
@@ -42,7 +44,9 @@ export class RulesReasoner implements Reasoner {
     let openCount = i.open.length;
     // segment-level observations first, so narrower views of the same cause can attach to them
     const breadth = (d: string) => (d.endsWith("segment_decline") ? 0 : d.endsWith("product_decline") ? 1 : 0);
-    const sorted = [...i.observations].sort((a, c) => c.severity - a.severity || breadth(a.detector) - breadth(c.detector));
+    // an observation that names related subjects (another view of the same cause) is triaged after the rest, so it can attach to them
+    const related = (o: Out) => ((o.data?.relatedSubjects as string[] | undefined) ?? []);
+    const sorted = [...i.observations].sort((a, c) => Number(related(a).length > 0) - Number(related(c).length > 0) || c.severity - a.severity || breadth(a.detector) - breadth(c.detector));
     const opened: TriageInput["open"] = [];
     const enabled = new Set(i.specialists.filter((s) => s.enabled).map((s) => s.key));
     for (const o of sorted) {
@@ -55,6 +59,8 @@ export class RulesReasoner implements Reasoner {
         const related = this.relatedSegment(i.b, o, [...i.open, ...opened]);
         if (related) { decisions.push({ observationId: o.id, disposition: "attach", investigationId: related.inv.id, reason: `${related.share}% of this product's decline comes from ${related.segment} customers already under investigation — same root cause, not a separate case.`, commission: [] }); continue; }
       }
+      const rel = [...i.open, ...opened].find((x) => related(o).includes(x.subject));
+      if (rel) { decisions.push({ observationId: o.id, disposition: "attach", investigationId: rel.id, reason: `Another view of "${rel.title}", already under investigation — same root cause, not a separate case.`, commission: [] }); continue; }
       const prior = i.recentlyResolved.find((x) => x.subject === o.subject);
       if (prior && !this.worsened(o, prior)) {
         decisions.push({ observationId: o.id, disposition: "ignore", reason: `Residual of "${prior.title}", resolved ${prior.resolved_at.slice(0, 10)}: the trailing window still shows it, but there is no new deterioration since resolution.`, commission: [] }); continue;
@@ -94,7 +100,9 @@ export class RulesReasoner implements Reasoner {
   }
 
   private commission(o: Out, enabled: Set<AgentKey>) {
-    return (COMMISSION[o.domain] ?? []).filter((c) => enabled.has(c.agent)).map((c) => ({ agent: c.agent, question: c.question(o) }));
+    const extra = o.domain === "cost" && String(o.data?.category ?? "").startsWith("marketing_")
+      ? [{ agent: "leadgen" as AgentKey, question: () => `What did the extra ${String(o.data.category).slice(10).replace(/_/g, " ")} spend deliver in traffic and enquiries, by campaign?` }] : [];
+    return [...(COMMISSION[o.domain] ?? []), ...extra].filter((c) => enabled.has(c.agent)).map((c) => ({ agent: c.agent, question: c.question(o) }));
   }
 
   private relatedSegment(b: Business, o: Out, open: TriageInput["open"]) {
@@ -266,9 +274,12 @@ export class RulesReasoner implements Reasoner {
         summary = "Acquisition pipeline reviewed against the thesis.";
         break;
       }
-      default:
+      default: {
+        const claims = await investigateClaims(i, t);
+        if (claims) return { out: claims };
         f.push({ kind: "missing", statement: `No investigation routine for ${i.agent.key}.`, evidenceIds: [], confidence: "low" });
         summary = "Nothing investigated.";
+      }
     }
     return { out: { summary, findings: f, requests, playbook } };
   }
@@ -308,7 +319,10 @@ export class RulesReasoner implements Reasoner {
     const reopenNote = i.investigation.reopenCount ? ` (reopened ${i.investigation.reopenCount}×: previous interventions ${i.previousOutcomes.map((p) => `"${p.intervention}" → ${p.verdict}`).join(", ")})` : "";
     const subj = i.investigation.subject;
 
-    if (subj.startsWith("arr:segment:") || subj.startsWith("arr:product:")) {
+    const claims = decideClaims(i);
+    if (claims) {
+      ivs.push(...claims);
+    } else if (subj.startsWith("arr:segment:") || subj.startsWith("arr:product:")) {
       const dc = first("declining_customers"), br = first("arr_bridge");
       const seg = subj.startsWith("arr:segment:") ? subj.split(":")[2] : null;
       const segLabel = seg ? b.company.business_model.segments.find((s) => s.key === seg)?.name ?? seg : b.products.find((p) => p.key === subj.split(":")[2])?.name ?? subj.split(":")[2];

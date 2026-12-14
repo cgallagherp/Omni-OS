@@ -156,7 +156,7 @@ export class Runtime {
     }
     const due = await q<{ id: string }>(this.db,
       `select distinct i.id from investigations i left join interventions v on v.investigation_id = i.id
-       where i.status in ('monitoring','awaiting_approval','acting') and (i.next_review_at <= $1 or (v.status in ('active','awaiting_approval') and v.review_at <= $1))`, [now]);
+       where i.status in ('monitoring','awaiting_approval','acting') and (i.next_review_at <= $1 or (v.status = 'active' and v.review_at <= $1))`, [now]);
     for (const d of due) if (await this.enqueue("verify", "principal", { investigationId: d.id, dedupe: `verify:${d.id}` })) n++;
     return n;
   }

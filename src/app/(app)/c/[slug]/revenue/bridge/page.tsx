@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircle2, XCircle } from "lucide-react";
-import { keepParams, loadIntel, revenueFilters, revenueGroup, str, viewPeriod, withParams, type SearchParams } from "@/lib/data/intelligence";
+import { keepParams, loadRevenueIntel, revenueFilters, revenueGroup, str, viewPeriod, withParams, type SearchParams } from "@/lib/data/intelligence";
 import { bridge, MOVEMENT_TYPES, type MovementType } from "@/lib/metrics/revenue";
 import { bridgeByGroup, bridgeView, clampPeriod, MOVEMENT_LABEL, movementCustomers, ORGANIC_TYPES, periodsBack, type BridgeView } from "@/lib/metrics/intelligence";
 import { PageHeader } from "@/components/os/page";
@@ -21,7 +21,7 @@ const GROUPS = [{ value: "product", label: "Product" }, { value: "segment", labe
 export default async function BridgePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<SearchParams> }) {
   const { slug } = await params;
   const sp = await searchParams;
-  const i = await loadIntel(slug);
+  const i = await loadRevenueIntel(slug);
   const { grain, end, period, ends } = viewPeriod(sp, i.arrMonths, "quarter");
   const f = revenueFilters(i, sp);
   const base = `${i.base}/revenue`;

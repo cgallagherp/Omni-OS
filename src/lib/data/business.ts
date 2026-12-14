@@ -15,7 +15,7 @@ export interface Thresholds {
   costVariancePct: number; costMinVariancePence: number; milestoneSlipDays: number; staleUpdateDays: number;
   pipelineCoverageMin: number; maStaleDays: number;
   costPerLeadRisePct: number; leadConversionDropPts: number; minSample: number; upsellDropPts: number;
-  stageOverdueSharePct: number; complaintsPer100Cases: number;
+  stageOverdueSharePct: number; complaintsPer100Cases: number; scriptStepDriftPts: number;
 }
 
 /** Claims-services data (empty for other business models). */
@@ -100,7 +100,7 @@ export async function loadBusiness(db: Queryable, today: string): Promise<Busine
   return {
     today, lastMonth, company, thresholds: { ...THRESHOLD_DEFAULTS, ...company.reporting.thresholds },
     kind: company.business_model.kind ?? "recurring_software",
-    claims: clipClaims(claims, lastMonth, today),
+    claims: clipClaims(claims, lastMonth),
     customers, products, people,
     arr: arr.filter((r) => r.month <= lastMonth),
     usage: usage.filter((u) => u.month <= lastMonth),
@@ -117,7 +117,6 @@ export const customerName = (b: Business, id: string) => b.customers.find((c) =>
 export const segmentOf = (b: Business) => { const m = new Map(b.customers.map((c) => [c.id, c.segment])); return (id: string) => m.get(id) ?? "unknown"; };
 
 const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : (v as string | null));
-const day = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : (v as string | null));
 
 async function loadClaims(db: Queryable, engine: RevenueEngine | null, today: string): Promise<Claims> {
   const empty: Claims = { engine, web: [], spend: [], enquiries: [], cases: [], stages: [], complaints: [], capacity: [], calls: [], unlabelledCalls: 0, scripts: [] };
@@ -161,7 +160,6 @@ async function loadClaims(db: Queryable, engine: RevenueEngine | null, today: st
 }
 
 /** Monthly aggregates stop at the last closed month; event rows stop at today. */
-function clipClaims(c: Claims, lastMonth: string, _today: string): Claims {
+function clipClaims(c: Claims, lastMonth: string): Claims {
   return { ...c, web: c.web.filter((w) => w.month <= lastMonth), spend: c.spend.filter((s) => s.month <= lastMonth), capacity: c.capacity.filter((x) => x.month <= lastMonth) };
 }
-void day;

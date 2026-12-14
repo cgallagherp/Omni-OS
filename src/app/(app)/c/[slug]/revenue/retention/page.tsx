@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { keepParams, loadIntel, revenueFilters, revenueGroup, str, viewPeriod, withParams, type SearchParams } from "@/lib/data/intelligence";
+import { keepParams, loadRevenueIntel, revenueFilters, revenueGroup, str, viewPeriod, withParams, type SearchParams } from "@/lib/data/intelligence";
 import { addMonths } from "@/lib/metrics/revenue";
 import { monthLabel, retentionDetail, retentionSeries } from "@/lib/metrics/intelligence";
 import { PageHeader, EmptyState } from "@/components/os/page";
@@ -19,7 +19,7 @@ const GROUPS = [{ value: "segment", label: "Segment" }, { value: "product", labe
 export default async function RetentionPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<SearchParams> }) {
   const { slug } = await params;
   const sp = await searchParams;
-  const i = await loadIntel(slug);
+  const i = await loadRevenueIntel(slug);
   const eligible = i.arrMonths.filter((m) => addMonths(m, -12) >= i.firstMonth);
   const base = `${i.base}/revenue`;
   if (!eligible.length) return <EmptyState title="Not reported" description="Retention needs 12 months of ARR history; the governed data does not cover that yet." />;

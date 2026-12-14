@@ -31,6 +31,8 @@ export interface CompanyAccess {
   sector: string | null;
   brandColor: string;
   isDemo: boolean;
+  /** companies.business_model.kind: recurring_software (ARR) or claims_services (stage fees) */
+  businessKind: "recurring_software" | "claims_services";
   role: CompanyRole;
   branding: CompanyBranding;
 }
@@ -88,8 +90,8 @@ export const roleLabel: Record<CompanyRole, string> = {
 
 /** The single company this instance belongs to. */
 export const getCompany = cache(async () => {
-  return one<{ id: string; slug: string; name: string; sector: string | null; brand_color: string; is_demo: boolean }>(pool("app"),
-    "select id, slug, name, sector, brand_color, is_demo from companies");
+  return one<{ id: string; slug: string; name: string; sector: string | null; brand_color: string; is_demo: boolean; business_kind: CompanyAccess["businessKind"] }>(pool("app"),
+    "select id, slug, name, sector, brand_color, is_demo, coalesce(business_model->>'kind', 'recurring_software') as business_kind from companies");
 });
 
 /** Loads the signed-in user and their company access. Cached per request. */
@@ -102,7 +104,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     "select primary_color, secondary_color, accent_color, logo_mime, logo_updated_at, logo_width, logo_height from company_branding");
   const role = ROLE_MAP[v.role] ?? "observer";
   const companies: CompanyAccess[] = c ? [{
-    companyId: c.id, slug: c.slug, name: c.name, sector: c.sector, brandColor: b?.primary_color ?? c.brand_color, isDemo: c.is_demo, role,
+    companyId: c.id, slug: c.slug, name: c.name, sector: c.sector, brandColor: b?.primary_color ?? c.brand_color, isDemo: c.is_demo, businessKind: c.business_kind, role,
     branding: {
       primary: b?.primary_color ?? null, secondary: b?.secondary_color ?? null, accent: b?.accent_color ?? null,
       logoUrl: b?.logo_mime ? `/brand/logo/${c.id}?v=${encodeURIComponent(b.logo_updated_at ? new Date(b.logo_updated_at).toISOString() : "1")}` : null,

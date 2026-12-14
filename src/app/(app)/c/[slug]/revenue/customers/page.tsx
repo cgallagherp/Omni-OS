@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { keepParams, loadIntel, revenueFilters, str, viewPeriod, withParams, type SearchParams } from "@/lib/data/intelligence";
+import { keepParams, loadRevenueIntel, revenueFilters, str, viewPeriod, withParams, type SearchParams } from "@/lib/data/intelligence";
 import { addMonths } from "@/lib/metrics/revenue";
 import { customerArr, monthLabel } from "@/lib/metrics/intelligence";
 import { riskScores } from "@/lib/metrics/kpis";
@@ -18,7 +18,7 @@ const PAGE = 50;
 export default async function CustomersPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<SearchParams> }) {
   const { slug } = await params;
   const sp = await searchParams;
-  const i = await loadIntel(slug);
+  const i = await loadRevenueIntel(slug);
   const { end, ends } = viewPeriod(sp, i.arrMonths, "month", false);
   const f = revenueFilters(i, sp);
   const base = `${i.base}/revenue`;

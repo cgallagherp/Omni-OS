@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { keepParams, loadIntel, type Intel, revenueFilters, str, viewPeriod, withParams, type SearchParams } from "@/lib/data/intelligence";
+import { keepParams, loadRevenueIntel, type Intel, revenueFilters, str, viewPeriod, withParams, type SearchParams } from "@/lib/data/intelligence";
 import { addMonths, arrAt, type ArrRow } from "@/lib/metrics/revenue";
 import { cohortMatrix, monthLabel, type CohortGrain } from "@/lib/metrics/intelligence";
 import { PageHeader } from "@/components/os/page";
@@ -19,7 +19,7 @@ const STEP = { month: 1, quarter: 3 } as const;
 export default async function CohortsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<SearchParams> }) {
   const { slug } = await params;
   const sp = await searchParams;
-  const i = await loadIntel(slug);
+  const i = await loadRevenueIntel(slug);
   const { end, ends } = viewPeriod(sp, i.arrMonths, "month");
   const f = revenueFilters(i, sp);
   const base = `${i.base}/revenue`;

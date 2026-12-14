@@ -24,28 +24,28 @@ import { labelTranscript, type Turn, type Script, type Objection } from "../../s
 export const ANCHOR = "2026-11-01";
 export const HISTORY_START = "2025-01-01";
 /** generation starts earlier so cases already in flight in Jan 2025 exist; reports start at HISTORY_START */
-const GEN_START = "2024-05-01";
+export const GEN_START = "2024-05-01";
 export const DEFAULT_TODAY = "2026-12-10";
-const TRANSCRIPTS_FROM = "2025-12-01";
+export const TRANSCRIPTS_FROM = "2025-12-01";
 
-function rng(seed: number) {
+export function rng(seed: number) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-type R = () => number;
-const pick = <T,>(r: R, xs: readonly T[]) => xs[Math.floor(r() * xs.length)];
-const weighted = <T extends string>(r: R, w: Record<T, number>): T => { const tot = Object.values<number>(w).reduce((a, b) => a + b, 0); let x = r() * tot; for (const [k, v] of Object.entries<number>(w)) { x -= v; if (x <= 0) return k as T; } return Object.keys(w)[0] as T; };
-const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
+export type R = () => number;
+export const pick = <T,>(r: R, xs: readonly T[]) => xs[Math.floor(r() * xs.length)];
+export const weighted = <T extends string>(r: R, w: Record<T, number>): T => { const tot = Object.values<number>(w).reduce((a, b) => a + b, 0); let x = r() * tot; for (const [k, v] of Object.entries<number>(w)) { x -= v; if (x <= 0) return k as T; } return Object.keys(w)[0] as T; };
+export const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 const addDays = (d: string, n: number) => new Date(Date.parse(d.slice(0, 10)) + Math.round(n) * 86_400_000).toISOString().slice(0, 10);
 const at = (d: string, hour: number) => `${d}T${String(Math.floor(hour)).padStart(2, "0")}:${String(Math.floor((hour % 1) * 60)).padStart(2, "0")}:00Z`;
-const daysIn = (m: string) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
-const gauss = (r: R) => { let s = 0; for (let i = 0; i < 6; i++) s += r(); return (s - 3) / Math.sqrt(0.5); };
+export const daysIn = (m: string) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
+export const gauss = (r: R) => { let s = 0; for (let i = 0; i < 6; i++) s += r(); return (s - 3) / Math.sqrt(0.5); };
 
 export const CHANNELS = ["google_ppc", "regional_tv", "organic_search", "direct_brand", "reviews_referral", "partners"] as const;
-type Channel = (typeof CHANNELS)[number];
-const MIX: Record<Channel, number> = { google_ppc: 0.45, regional_tv: 0.14, organic_search: 0.15, direct_brand: 0.12, reviews_referral: 0.07, partners: 0.07 };
-const WEB_SHARE: Record<Channel, number> = { google_ppc: 0.85, regional_tv: 0.25, organic_search: 0.9, direct_brand: 0.6, reviews_referral: 0.9, partners: 0 };
-const PAGES: Record<Channel, string[]> = {
+export type Channel = (typeof CHANNELS)[number];
+export const MIX: Record<Channel, number> = { google_ppc: 0.45, regional_tv: 0.14, organic_search: 0.15, direct_brand: 0.12, reviews_referral: 0.07, partners: 0.07 };
+export const WEB_SHARE: Record<Channel, number> = { google_ppc: 0.85, regional_tv: 0.25, organic_search: 0.9, direct_brand: 0.6, reviews_referral: 0.9, partners: 0 };
+export const PAGES: Record<Channel, string[]> = {
   google_ppc: ["/free-chc-assessment", "/nhs-continuing-healthcare-funding"],
   regional_tv: ["/", "/tv"],
   organic_search: ["/what-is-continuing-healthcare", "/chc-checklist-explained", "/"],
@@ -53,10 +53,10 @@ const PAGES: Record<Channel, string[]> = {
   reviews_referral: ["/reviews", "/"],
   partners: ["/partners"],
 };
-const FORM_RATE: Record<string, number> = { "/free-chc-assessment": 0.06, "/nhs-continuing-healthcare-funding": 0.045, "/": 0.03, "/tv": 0.05, "/what-is-continuing-healthcare": 0.012, "/chc-checklist-explained": 0.015, "/contact": 0.09, "/reviews": 0.035, "/partners": 0.05 };
+export const FORM_RATE: Record<string, number> = { "/free-chc-assessment": 0.06, "/nhs-continuing-healthcare-funding": 0.045, "/": 0.03, "/tv": 0.05, "/what-is-continuing-healthcare": 0.012, "/chc-checklist-explained": 0.015, "/contact": 0.09, "/reviews": 0.035, "/partners": 0.05 };
 export const REDESIGN_DAY = "2026-09-28";
-const ICBS = ["Birmingham and Solihull", "Black Country", "Coventry and Warwickshire", "Greater Manchester", "West Yorkshire", "North East and North Cumbria", "Kent and Medway", "Surrey Heartlands", "Bristol, North Somerset and South Gloucestershire", "Cheshire and Merseyside", "Nottingham and Nottinghamshire", "Hampshire and Isle of Wight"];
-const SLOW_ICBS = new Set(["Birmingham and Solihull", "Black Country"]);
+export const ICBS = ["Birmingham and Solihull", "Black Country", "Coventry and Warwickshire", "Greater Manchester", "West Yorkshire", "North East and North Cumbria", "Kent and Medway", "Surrey Heartlands", "Bristol, North Somerset and South Gloucestershire", "Cheshire and Merseyside", "Nottingham and Nottinghamshire", "Hampshire and Isle of Wight"];
+export const SLOW_ICBS = new Set(["Birmingham and Solihull", "Black Country"]);
 export const FEES: Record<string, number> = { stage1_report: 740_000, advocacy: 390_000, stage2_appeal: 640_000, nhse_irp: 720_000, retrospective: 520_000 };
 /** fee list in force on a date (rises Jan and Jul 2026) */
 export const feeOn = (stage: string, d: string) => Math.round(FEES[stage] / (d < "2026-01-01" ? 1.1025 : d < "2026-07-01" ? 1.05 : 1) / 100) * 100;
@@ -70,7 +70,7 @@ export function coverage(step: string, month: string): number {
   return base[step];
 }
 /** conversion effect (logit) of covering each step; the simulated "truth" the analysis should recover */
-const STEP_EFFECT: Record<string, number> = { dst_domains: 0.75, next_step: 0.85, fees_plan: 0.3, evidence: 0.25, case_strength: 0.2 };
+export const STEP_EFFECT: Record<string, number> = { dst_domains: 0.75, next_step: 0.85, fees_plan: 0.3, evidence: 0.25, case_strength: 0.2 };
 
 // ---- transcripts ------------------------------------------------------------------------------
 const REL = ["mum", "dad", "husband", "wife", "aunt", "grandmother", "father-in-law"] as const;
@@ -95,7 +95,7 @@ export const OBJECTION_LINES: Record<string, { client: string[]; response: strin
   already: { client: ["She's already been assessed and they said no.", "We already had a checklist and it came back negative."], response: ["You can still challenge that. We'd review the decision and the records first.", "A negative result can still be challenged; we would review the decision with you."] },
 };
 
-function buildTranscript(r: R, covered: Record<string, boolean>, objections: { key: string; handled: boolean }[]): Turn[] {
+export function buildTranscript(r: R, covered: Record<string, boolean>, objections: { key: string; handled: boolean }[]): Turn[] {
   const rel = pick(r, REL);
   const fill = (s: string) => s.replaceAll("{rel}", rel);
   const t: Turn[] = [];
@@ -289,7 +289,7 @@ export function buildFinance(stages: SimStage[], through: string, budgetThrough:
   return rows;
 }
 
-const TEAMS: Record<string, { fte: number; cost: number; util: number }> = {
+export const TEAMS: Record<string, { fte: number; cost: number; util: number }> = {
   advocacy: { fte: 21, cost: 3600, util: 0.49 }, case_management: { fte: 18, cost: 3100, util: 0.47 }, sales: { fte: 13, cost: 3400, util: 0.48 },
   paralegal: { fte: 10, cost: 3000, util: 0.5 }, review: { fte: 6, cost: 3900, util: 0.46 }, clinical: { fte: 4, cost: 5200, util: 0.44 }, management: { fte: 10, cost: 7400, util: 0.5 },
 };
@@ -422,7 +422,7 @@ export async function labelSimulatedCalls(agent: pg.ClientBase | pg.Pool, object
   }
 }
 
-async function bulk(db: pg.ClientBase | pg.Pool, table: string, cols: string[], rows: unknown[][]) {
+export async function bulk(db: pg.ClientBase | pg.Pool, table: string, cols: string[], rows: unknown[][]) {
   const size = Math.max(50, Math.floor(30000 / cols.length));
   for (let i = 0; i < rows.length; i += size) {
     const chunk = rows.slice(i, i + size);

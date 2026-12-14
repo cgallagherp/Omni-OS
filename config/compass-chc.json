@@ -63,7 +63,10 @@
     "assumptions": [
       "Fees, volumes and targets in this instance are simulated placeholders.",
       "Policy reform (social care funding cap, National Care Service) is not expected to remove CHC demand before 2031–35 (Omni view, Oct 2026)."
-    ]
+    ],
+    "targetYear": 2028,
+    "targetRevenue": 30000000,
+    "baselineRevenue": 15000000
   },
   "businessModel": {
     "kind": "claims_services",

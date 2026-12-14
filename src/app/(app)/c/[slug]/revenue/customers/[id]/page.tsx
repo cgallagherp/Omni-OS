@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { keepParams, loadIntel, openInvestigations, withParams, type SearchParams } from "@/lib/data/intelligence";
+import { keepParams, loadRevenueIntel, openInvestigations, withParams, type SearchParams } from "@/lib/data/intelligence";
 import { addMonths, monthsBetween } from "@/lib/metrics/revenue";
 import { customerHistory, MOVEMENT_LABEL, monthLabel } from "@/lib/metrics/intelligence";
 import { riskScores } from "@/lib/metrics/kpis";
@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Customer" };
 export default async function CustomerPage({ params, searchParams }: { params: Promise<{ slug: string; id: string }>; searchParams: Promise<SearchParams> }) {
   const { slug, id } = await params;
   const sp = await searchParams;
-  const i = await loadIntel(slug);
+  const i = await loadRevenueIntel(slug);
   const c = i.b.customers.find((x) => x.id === decodeURIComponent(id));
   if (!c) notFound();
   const base = `${i.base}/revenue`;

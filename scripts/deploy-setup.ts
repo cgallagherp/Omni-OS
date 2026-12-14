@@ -1,7 +1,7 @@
 // Runs before every web deploy (Railway "pre-deploy command", or by hand on any host):
 //   1. applies pending migrations (idempotent);
-//   2. on an EMPTY database with OS_DEMO_SETUP=true, loads the simulated Infoshare+ dataset for a
-//      demonstration instance, switches off the shared-password demo accounts, and creates one
+//   2. on an EMPTY database with OS_DEMO_SETUP=true, loads the simulated dataset for the configured
+//      company (OS_COMPANY_CONFIG: Infoshare+ by default, or Compass CHC) for a demonstration instance, switches off the shared-password demo accounts, and creates one
 //      named CEO account from OS_DEMO_CEO_EMAIL / OS_DEMO_CEO_PASSWORD (/ OS_DEMO_CEO_NAME).
 // It never reseeds a database that already has a company, and never overwrites an existing
 // user's password, so redeploys keep whatever people have done in the app.
@@ -12,6 +12,7 @@ import { hashPassword } from "../src/lib/auth/password";
 import { migrate } from "./migrate";
 import { loadConfig } from "../src/lib/config/seed";
 import { buildFinance } from "../simulation/infoshare/generate";
+import { demoUsers } from "./seed";
 import { addMonths } from "../src/lib/metrics/revenue";
 import { loadBusiness } from "../src/lib/data/business";
 import { backfillKpiHistory, refreshKpis } from "../src/lib/metrics/kpis";
@@ -26,6 +27,7 @@ async function upgradeDemo() {
   const demo = await one<{ is_demo: boolean }>(owner, "select is_demo from os.companies limit 1");
   if (!demo?.is_demo) return;
   const config = loadConfig();
+  if (config.businessModel.kind !== "recurring_software") return; // later additions below are Infoshare+ only
   for (const [i, k] of config.kpis.entries()) {
     if (!k.comparable || (await one(owner, "select 1 from os.metrics where key = $1", [k.key]))) continue;
     const person = config.people.find((p) => p.key === k.owner);
@@ -69,19 +71,22 @@ async function main() {
     }
     process.env.OS_SEED_ALLOW_REMOTE = "true"; // this script is the explicit, one-time demo setup
     const { seed } = await import("./seed");
+    const config = loadConfig();
     await seed({ simulate: true });
-    console.log("[setup] loaded the simulated Infoshare+ dataset");
+    console.log(`[setup] loaded the simulated ${config.company.name} dataset`);
+    const demo = demoUsers(config);
+    const ceoEmail = demo.find(([, role]) => role === "ceo")?.[0] ?? "";
 
     // The CEO takes the CEO seat in the Crew, so approvals, requests and tasks addressed to the
     // CEO are theirs. The seat is renamed only if a name is given.
-    const seat = await one<{ person_id: string }>(owner, "select person_id from os.users where email = 'ceo@infoshare.example'");
+    const seat = await one<{ person_id: string }>(owner, "select person_id from os.users where email = $1", [ceoEmail]);
     const name = process.env.OS_DEMO_CEO_NAME?.trim();
     if (seat?.person_id && name) {
       await q(owner, "update os.crew_members set full_name = $2, email = $3 where id = $1", [seat.person_id, name, email]);
     }
     // Shared-password demonstration accounts must not work on a reachable deployment.
-    const off = await q(owner, "update os.users set active = false, password_hash = $1 where email like '%@infoshare.example' returning email",
-      [hashPassword(crypto.randomBytes(32).toString("base64url"))]);
+    const off = await q(owner, "update os.users set active = false, password_hash = $1 where email = any($2::text[]) returning email",
+      [hashPassword(crypto.randomBytes(32).toString("base64url")), demo.map(([e]) => e)]);
     await q(owner, "delete from os.sessions where user_id in (select id from os.users where not active)");
     console.log(`[setup] disabled ${off.length} demonstration accounts`);
     await q(owner, `insert into os.users(email, name, role, person_id, password_hash) values ($1, $2, 'ceo', $3, $4)

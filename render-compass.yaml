@@ -1,0 +1,62 @@
+# Render Blueprint for the COMPASS CHC DEMONSTRATION instance on simulated data (see
+# docs/deploy-render.md, "A second demo: Compass CHC"). New → Blueprint → this repository, branch
+# omni-os-v2, Blueprint path render-compass.yaml. It creates its own database, web app and agent
+# worker — entirely separate from the Infoshare+ demo in render.yaml — and asks for the Compass
+# CEO's email, name and password.
+envVarGroups:
+  - name: omni-compass-shared
+    envVars:
+      - key: OS_APP_PASSWORD
+        generateValue: true
+      - key: OS_AGENT_PASSWORD
+        generateValue: true
+      - key: OS_SYNC_PASSWORD
+        generateValue: true
+      - key: OS_ENCRYPTION_KEY
+        generateValue: true
+      - key: OS_REASONER
+        value: rules
+      - key: OS_COMPANY_CONFIG
+        value: config/compass-chc.json
+
+services:
+  - type: web
+    name: omni-compass-web
+    runtime: docker
+    plan: starter
+    branch: omni-os-v2
+    dockerfilePath: ./Dockerfile
+    preDeployCommand: npx tsx scripts/deploy-setup.ts
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: omni-compass-db
+          property: connectionString
+      - fromGroup: omni-compass-shared
+      - key: OS_DEMO_SETUP
+        value: "true"
+      - key: OS_DEMO_CEO_EMAIL
+        sync: false
+      - key: OS_DEMO_CEO_NAME
+        sync: false
+      - key: OS_DEMO_CEO_PASSWORD
+        sync: false
+
+  - type: worker
+    name: omni-compass-runtime
+    runtime: docker
+    plan: starter
+    branch: omni-os-v2
+    dockerfilePath: ./Dockerfile
+    dockerCommand: npx tsx scripts/runtime.ts
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: omni-compass-db
+          property: connectionString
+      - fromGroup: omni-compass-shared
+
+databases:
+  - name: omni-compass-db
+    plan: basic-256mb
+    postgresMajorVersion: "16"

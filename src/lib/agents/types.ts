@@ -2,6 +2,7 @@
 // reasoner) makes the judgments in the loop — triage, investigation, review, decision and
 // reflection. Its outputs are validated against these schemas, checked for grounding and passed
 // through the authority gateway before anything happens.
+import type { CallLabels, Objection, Script, Turn } from "../metrics/calls";
 import { z } from "zod";
 import { AGENT_KEYS, type AgentKey } from "../config/schema";
 import { ExpectedOutcome } from "./measures";
@@ -165,4 +166,8 @@ export interface Reasoner {
   review(i: ReviewInput): Promise<{ out: z.input<typeof ReviewDecision>; usage?: Usage }>;
   decide(i: DecideInput): Promise<{ out: z.input<typeof DecisionOut>; usage?: Usage }>;
   reflect(i: ReflectInput): Promise<{ out: z.input<typeof ReflectOut>; usage?: Usage }>;
+  /** Optional model labeller for call transcripts: marks script steps and objections only — it
+   *  never computes rates. Without it the runtime labels with the deterministic rules labeller. */
+  labelCall?(i: LabelCallInput): Promise<{ out: CallLabels; usage?: Usage }>;
 }
+export interface LabelCallInput { turns: Turn[]; script: Script; objections: Objection[] }

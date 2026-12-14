@@ -6,6 +6,26 @@ import "./env";
 import { pool, closePools, one } from "../src/lib/db";
 import { Runtime } from "../src/lib/runtime/engine";
 import { makeReasoner } from "../src/lib/agents/reasoners";
+import { anyLiveConnector, runConnectors } from "../src/lib/connectors";
+
+// Read-only connectors run from the worker every OS_SYNC_MINUTES (default 360; 0 switches it off),
+// as the os_sync role. Nothing runs, and the sync pool is not even opened, while every source is
+// simulated or disabled: only sources management approved for live read-only access are read.
+const SYNC_EVERY_MIN = Number(process.env.OS_SYNC_MINUTES ?? 360);
+let lastSync = 0;
+async function maybeSync() {
+  if (!(SYNC_EVERY_MIN > 0) || Date.now() - lastSync < SYNC_EVERY_MIN * 60_000) return;
+  lastSync = Date.now();
+  try {
+    const live = await one<{ n: number }>(pool("agent"), "select count(*)::int n from data_sources where mode = 'read_only' and read_approved_at is not null");
+    if (!live?.n || !(await anyLiveConnector(pool("sync")))) return;
+    for (const { key, result } of await runConnectors(pool("sync"))) {
+      console.log(`[runtime] sync ${key}: ${result.status}${result.status === "failed" ? ` ${result.error}` : result.status === "done" ? ` ${result.rows} rows` : ` (${result.reason})`}`);
+    }
+  } catch (e) {
+    console.error(`[runtime] sync failed: ${(e as Error).message}`);
+  }
+}
 
 async function main() {
   const db = pool("agent");
@@ -23,6 +43,7 @@ async function main() {
   let stopping = false;
   for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => { stopping = true; });
   while (!stopping) {
+    await maybeSync();
     try {
       const r = await rt.tick();
       if (r.ran.length) console.log(`[runtime] ${new Date().toISOString()} ran ${r.ran.map((x) => `${x.kind}:${x.status}`).join(", ")}`);

@@ -18,6 +18,9 @@
     "runtime": "tsx scripts/runtime.ts",
     "runtime:tick": "tsx scripts/runtime.ts --once",
     "scenarios": "tsx scripts/scenarios.ts",
+    "scenarios:compass": "tsx scripts/compass-scenarios.ts",
+    "sync": "tsx scripts/sync.ts",
+    "import:calls": "tsx scripts/import-calls.ts",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:e2e": "playwright test"

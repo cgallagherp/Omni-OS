@@ -22,6 +22,7 @@ export const words = (s: string) => s.replace(/_/g, " ");
 export const AGENT_NAMES: Record<string, string> = {
   principal: "Principal", ceo: "CEO Agent", commercial: "Commercial", execution: "Execution", ma: "M&A", integration: "M&A Integration",
   retention: "Retention", revenue: "Revenue Intelligence", cost: "Cost Intelligence",
+  leadgen: "Lead Generation", conversion: "Conversion", delivery: "Case Delivery", outcomes: "Client Outcomes",
 };
 export const agentName = (k: string | null | undefined) => (k ? AGENT_NAMES[k] ?? k : "Management");
 
@@ -36,11 +37,13 @@ export function tone(status: string | null | undefined): Tone {
   }
 }
 
-const MONEY_MEASURES = ["arr_segment", "arr_product", "category_cost_month"];
+const PCT_MEASURES = ["landing_page_form_rate", "script_step_coverage", "enquiry_to_signed", "attach_rate"];
+const MONEY_MEASURES = ["arr_segment", "arr_product", "category_cost_month", "channel_cost_per_enquiry"];
 /** Format an outcome measure value: money measures are held in pence. */
 export function measureValue(measure: string | undefined, v: number | null | undefined) {
   if (v === null || v === undefined) return "n/a";
   if (measure && MONEY_MEASURES.includes(measure)) return gbp(v, { compact: true });
   if (measure === "pipeline_coverage") return `${v}x`;
+  if (measure && PCT_MEASURES.includes(measure)) return `${v}%`;
   return String(v);
 }

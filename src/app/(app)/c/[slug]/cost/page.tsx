@@ -8,6 +8,8 @@ import { PeriodControls } from "@/components/intelligence/controls";
 import { TimeSeries, Waterfall, type WaterfallStep } from "@/components/intelligence/charts";
 import { InvestigationsPanel, KpiTile } from "@/components/intelligence/panels";
 import { prov } from "@/components/intelligence/definitions";
+import { eprov } from "@/components/intelligence/engine-definitions";
+import { incomeProductivity, isClaims } from "@/lib/data/revenue-engine";
 import { cap, fmt } from "@/components/intelligence/format";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +30,9 @@ export default async function CostOverview({ params, searchParams }: { params: P
   const trend = costByMonth(b.ledger, b.budgets, i.costMonths, "category");
   const prod = productivitySeries(b.headcount, b.arr, b.ledger, [end, ...(hasPrior ? [prior[prior.length - 1]] : [])]);
   const now = prod[0], before = prod[1] ?? null;
+  // claims-services companies have no ARR: fee income (finance system) is the productivity base
+  const claims = isClaims(b);
+  const inc = claims ? incomeProductivity(b, [end, ...(hasPrior ? [prior[prior.length - 1]] : [])]) : [];
   const bb = budgetBridge(b.ledger, b.budgets, period.months, "category");
   const steps: WaterfallStep[] = [
     { key: "budget", label: "Budget", amount: bb.from, kind: "total" },
@@ -49,8 +54,17 @@ export default async function CostOverview({ params, searchParams }: { params: P
         <KpiTile label="Variance to budget" value={varPct} unit="pct" direction="lower" provenance={prov("variance", period.label, syn, budget ? "complete" : "missing")} href={withParams(`${base}/analysis`, kp)} />
         <KpiTile label="Employment cost" value={lines.find((l) => l.key === "people")?.actual ?? null} unit="pence" direction="neutral" compare={{ label: "Prior period", value: hasPrior ? lines.find((l) => l.key === "people")?.prior ?? null : null }} provenance={prov("opex", period.label, syn, "complete")} href={withParams(`${base}/people`, kp)} />
         <KpiTile label="Headcount (FTE)" value={now?.hasHeadcount ? now.fte : null} unit="fte" direction="neutral" compare={{ label: "Prior period", value: before?.hasHeadcount ? before.fte : null }} provenance={prov("fte", monthLabel(end, true), syn, now?.hasHeadcount ? "complete" : "missing")} href={withParams(`${base}/people`, kp)} />
-        <KpiTile label="ARR per FTE" value={now?.arrPerFte ?? null} unit="pence" direction="higher" compare={{ label: "Prior period", value: before?.arrPerFte ?? null }} provenance={prov("arr_per_fte", monthLabel(end, true), syn, "complete")} href={withParams(`${base}/people`, kp)} />
-        <KpiTile label="Operating cost to ARR" value={now?.opexToArrPct ?? null} unit="pct" direction="lower" compare={{ label: "Prior period", value: before?.opexToArrPct ?? null }} provenance={prov("opex_to_arr", monthLabel(end, true), syn, "complete")} href={withParams(`${base}/people`, kp)} />
+        {claims ? (
+          <>
+            <KpiTile label="Fee income per FTE" value={inc[0]?.incomePerFte ?? null} unit="pence" direction="higher" compare={{ label: "Prior period", value: inc[1]?.incomePerFte ?? null }} provenance={eprov("income_per_fte", monthLabel(end, true), syn, inc[0]?.incomePerFte == null ? "missing" : "complete")} href={withParams(`${base}/people`, kp)} />
+            <KpiTile label="Operating cost to fee income" value={inc[0]?.costToIncomePct ?? null} unit="pct" direction="lower" compare={{ label: "Prior period", value: inc[1]?.costToIncomePct ?? null }} provenance={eprov("opex_to_income", monthLabel(end, true), syn, inc[0]?.costToIncomePct == null ? "missing" : "complete")} href={withParams(`${base}/people`, kp)} />
+          </>
+        ) : (
+          <>
+            <KpiTile label="ARR per FTE" value={now?.arrPerFte ?? null} unit="pence" direction="higher" compare={{ label: "Prior period", value: before?.arrPerFte ?? null }} provenance={prov("arr_per_fte", monthLabel(end, true), syn, "complete")} href={withParams(`${base}/people`, kp)} />
+            <KpiTile label="Operating cost to ARR" value={now?.opexToArrPct ?? null} unit="pct" direction="lower" compare={{ label: "Prior period", value: before?.opexToArrPct ?? null }} provenance={prov("opex_to_arr", monthLabel(end, true), syn, "complete")} href={withParams(`${base}/people`, kp)} />
+          </>
+        )}
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">

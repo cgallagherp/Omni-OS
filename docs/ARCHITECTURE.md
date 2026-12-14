@@ -55,6 +55,8 @@ flowchart LR
 * on an **empty** database with `OS_DEMO_SETUP=true`, it loads the simulated dataset, disables the shared-password demonstration accounts and creates one named CEO account;
 * on an existing demonstration instance, it adds simulated data introduced since that instance was created.
 
+The Compass CHC demo is a second, separate instance from `render-compass.yaml`, with its own `omni-compass-*` services and database. Its only configuration difference is `OS_COMPANY_CONFIG=config/compass-chc.json`; both instances deploy from the same branch.
+
 It never reseeds a database and never resets a password. The same image runs on a VM with `docker-compose.yml`, or on Railway (`railway.json`, `railway.runtime.json`).
 
 ---
@@ -317,6 +319,38 @@ flowchart LR
 * **Missing data is "not reported", never zero or on track.**
 * **People data is aggregated.** It is department × month; no individual assessments are held.
 
+### Two business models
+
+`businessModel.kind` in the company configuration selects the model. One codebase serves both: each deployment is one company, and its configuration decides which governed data, metrics, detectors, agents and screens are active.
+
+| | `recurring_software` (Infoshare+) | `claims_services` (Compass CHC) |
+|---|---|---|
+| Revenue source | ARR by customer and product, renewals | Fixed fees per stage of a claim, recognised when the work is delivered |
+| Governed data | `arr_monthly`, usage, tickets, deals | `web_analytics_daily` (GA4), `marketing_spend_monthly`, `enquiries`, `cases`, `case_stages`, `complaints`, `capacity_monthly`, `calls`, `call_transcripts` |
+| Metrics | `metrics/revenue.ts`, `operating.ts` | `metrics/claims.ts`, `calls.ts`, `claims-kpis.ts` |
+| Specialist agents | Revenue, Retention, Commercial, Integration | Lead Generation, Conversion, Case Delivery, Client Outcomes |
+| Shared by both | Finance P&L, cost ledger, Flight Plan, execution, M&A, CEO, Principal |
+
+```mermaid
+flowchart LR
+  ga4["GA4 Data API<br/>(read-only service account)"] --> web["web_analytics_daily"]
+  ads["Media spend"] --> spend["marketing_spend_monthly"]
+  crm["CRM"] --> enq["enquiries → cases → case_stages"]
+  tel["Telephony export<br/>(redacted at import)"] --> calls["calls · call_transcripts"]
+  scripts["call_scripts<br/>(management)"] --> label
+  calls --> label["Labeller: rules or model<br/>steps covered / missed, objections"]
+  label --> ca["call_assessments<br/>(os_agent)"]
+  web & spend & enq --> lead["Lead generation by channel,<br/>campaign, landing page"]
+  ca & enq --> conv["Step conversion (two-proportion test),<br/>historical winning profile, objections"]
+  enq --> pipe["Funnel, stage pipeline,<br/>attach, outcomes, complaints"]
+  lead & conv & pipe --> out["KPIs · detectors · agent tools · Revenue Engine screens"]
+```
+
+* **A model may label a call, but it never computes a rate.** It marks which script steps were covered and which objections came up. Conversion rates, lift and significance are computed in code from those labels plus the family's real outcome (did they sign within the conversion window).
+* **No individual advisor is assessed.** No table holds an advisor identity, and findings are by script step, objection, channel, call type and team.
+* **Small groups are not reported.** Any group smaller than `thresholds.minSample` shows "too few" instead of a rate.
+* **Cohorts are honest.** Enquiry conversion is measured on the latest cohort that has had the conversion window to mature; newer cohorts are flagged as immature, not shown as falls.
+
 ---
 
 ## 8. Interface
@@ -350,6 +384,7 @@ flowchart LR
 | `src/lib/agents` | registry, tools, detectors, measures, grounding, playbooks, reasoners (`rules`, `claude`, `claude_code` dev only) |
 | `src/lib/runtime` | `engine.ts` (queue, signals, schedule, budgets) and `steps.ts` (the loop) |
 | `src/lib/metrics` | deterministic calculations in pence |
+| `src/lib/connectors` | read-only connectors (GA4) and the call/transcript import, run as `os_sync`; credential encryption; redaction (`docs/connectors.md`) |
 | `src/lib/app` | operations (people's writes) and queries for the agent views |
 | `src/lib/actions` | server actions behind the screens |
 | `src/app/(app)/c/[slug]` | the management interface |

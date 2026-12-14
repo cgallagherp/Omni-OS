@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { keepParams, loadIntel, openInvestigations, revenueFilters, viewPeriod, withParams, type SearchParams } from "@/lib/data/intelligence";
+import { keepParams, loadRevenueIntel, openInvestigations, revenueFilters, viewPeriod, withParams, type SearchParams } from "@/lib/data/intelligence";
 import { addMonths, bridge, monthsBetween } from "@/lib/metrics/revenue";
 import { arrSeries, bridgeView, monthLabel, movementsByMonth, retentionDetail, retentionSeries } from "@/lib/metrics/intelligence";
 import { riskScores } from "@/lib/metrics/kpis";
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Revenue Intelligence" };
 export default async function RevenueOverview({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<SearchParams> }) {
   const { slug } = await params;
   const sp = await searchParams;
-  const i = await loadIntel(slug);
+  const i = await loadRevenueIntel(slug);
   const { grain, end, period, ends } = viewPeriod(sp, i.arrMonths, "quarter");
   const f = revenueFilters(i, sp);
   const base = `${i.base}/revenue`;

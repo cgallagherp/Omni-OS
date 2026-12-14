@@ -3,6 +3,7 @@
 // agents' open investigations. All figures come from src/lib/metrics/*.
 import "server-only";
 import { cache } from "react";
+import { redirect } from "next/navigation";
 import { getCompanyContext } from "@/lib/auth";
 import { pool, q } from "@/lib/db";
 import { loadBusiness, type Business } from "@/lib/data/business";
@@ -32,6 +33,13 @@ export const loadIntel = cache(async (slug: string) => {
   };
 });
 export type Intel = Awaited<ReturnType<typeof loadIntel>>;
+
+/** Revenue Intelligence (ARR) context; claims-services companies are sent to their Revenue Engine instead. */
+export async function loadRevenueIntel(slug: string): Promise<Intel> {
+  const i = await loadIntel(slug);
+  if (i.b.kind === "claims_services") redirect(`/c/${slug}/revenue-engine`);
+  return i;
+}
 
 /** Period from ?g=&end=YYYY-MM, limited to months with data (and an opening month when `needsOpening`). */
 export function viewPeriod(sp: SearchParams, months: string[], fallback: Grain, needsOpening = true): { grain: Grain; end: string; period: Period; ends: string[] } {

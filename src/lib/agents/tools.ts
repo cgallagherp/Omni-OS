@@ -8,6 +8,7 @@ import { customerName, personName, segmentOf } from "../data/business";
 import { addMonths, arrAt, bridge, decliningCustomers, monthsBetween, retention12m, trendBy } from "../metrics/revenue";
 import { costVariance, daysBetween, integrationHealth, milestoneHealth, newSpendLines, pipelineCoverage, staleDeals, supplierChange } from "../metrics/operating";
 import { QUARTERLY_NEW_ARR_TARGET_PENCE, latestKpis, riskScores } from "../metrics/kpis";
+import { CLAIMS_TOOLS } from "./tools-claims";
 
 export interface ToolContext {
   b: Business;
@@ -369,5 +370,7 @@ export const TOOLS: Tool[] = [
     },
   }),
 ];
+
+TOOLS.push(...CLAIMS_TOOLS);
 
 export const TOOL_MAP = new Map(TOOLS.map((t) => [t.name, t]));

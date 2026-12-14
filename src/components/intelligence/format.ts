@@ -1,6 +1,6 @@
 // Display formatting for Intelligence screens (pure; safe in server and client components).
 // Money is integer pence; percentages are already ×100 (98.5 means 98.5%).
-export type Unit = "pence" | "pct" | "count" | "fte";
+export type Unit = "pence" | "pct" | "count" | "fte" | "days" | "ratio";
 
 export function fmt(v: number | null | undefined, unit: Unit, opts: { signed?: boolean; precise?: boolean; decimals?: number } = {}): string {
   if (v === null || v === undefined || Number.isNaN(v)) return "—";
@@ -14,6 +14,8 @@ export function fmt(v: number | null | undefined, unit: Unit, opts: { signed?: b
     return `${sign}£${Math.round(p).toLocaleString("en-GB")}`;
   }
   if (unit === "pct") return `${sign}${a.toFixed(opts.decimals ?? 1)}%`;
+  if (unit === "days") return `${sign}${Math.round(a).toLocaleString("en-GB")} d`;
+  if (unit === "ratio") return `${sign}${a.toFixed(opts.decimals ?? 2)}`;
   if (unit === "fte") return `${sign}${a.toLocaleString("en-GB", { maximumFractionDigits: 1 })}`;
   return `${sign}${a.toLocaleString("en-GB", { maximumFractionDigits: opts.decimals ?? 0 })}`;
 }

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { loadIntel } from "@/lib/data/intelligence";
+import { loadRevenueIntel } from "@/lib/data/intelligence";
 import { ModuleTabs } from "@/components/intelligence/tabs";
 import { SyntheticBanner } from "@/components/intelligence/status";
 
@@ -16,7 +16,7 @@ const TABS = [
 
 export default async function RevenueLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const i = await loadIntel(slug);
+  const i = await loadRevenueIntel(slug);
   return (
     <div className="fade-in">
       <Suspense fallback={<div className="mb-4 h-[38px] border-b" />}>

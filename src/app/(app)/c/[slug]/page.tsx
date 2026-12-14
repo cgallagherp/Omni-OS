@@ -7,6 +7,7 @@ import { formatDate, formatMetric, formatMoney, formatPct, relativeDays } from "
 import { quarterLabel, quarterProgress } from "@/lib/domain/quarters";
 import { MEETING_TYPE_LABEL } from "@/lib/domain/status";
 import { REPORT_META } from "@/lib/domain/reporting";
+import { CLAIMS_BLUEPRINT_CALCS } from "@/lib/domain/business-model";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -49,7 +50,9 @@ export default async function BlueprintPage({ params }: { params: Promise<{ slug
   const journey = (base: number | null | undefined, now: number | null, target: number | null | undefined) =>
     base != null && now != null && target != null && target !== base ? Math.max(0, Math.min(1, (now - base) / (target - base))) : null;
 
-  const keyMetrics = s.metrics.filter((m) => m.metric.is_key);
+  // claims-services companies have no ARR KPIs: their revenue-engine measures join the P&L ones
+  const claims = ctx.company.businessKind === "claims_services";
+  const keyMetrics = s.metrics.filter((m) => m.metric.is_key || (claims && CLAIMS_BLUEPRINT_CALCS.includes(m.metric.calc ?? "")));
   const crew = s.crewById;
   const pStatus = s.priorityStatus;
   const leaders = s.crew.filter((c) => c.is_leadership);

@@ -8,6 +8,7 @@ import { bridgeByGroup, clampPeriod, cohortMatrix, customerArr, movementCustomer
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const i = await loadIntel(slug);
+  if (i.b.kind === "claims_services") return NextResponse.json({ error: "Revenue Intelligence applies to recurring-revenue companies; see the Revenue Engine." }, { status: 404 });
   const sp = Object.fromEntries(new URL(req.url).searchParams);
   const f = revenueFilters(i, sp);
   const dataset = sp.dataset ?? "";

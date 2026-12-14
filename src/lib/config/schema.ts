@@ -164,6 +164,7 @@ export const CompanyConfig = z.object({
     upsellDropPts: z.number().default(5),              // stage 1 → advocacy upsell, points vs prior 3 months
     stageOverdueSharePct: z.number().default(25),      // share of open stages past target days
     complaintsPer100Cases: z.number().default(2),      // per month, per 100 active cases
+    scriptStepDriftPts: z.number().default(10),        // fall in a script step's coverage (points) vs its historical level
   }),
   maStrategy: z.object({
     thesis: z.string(),

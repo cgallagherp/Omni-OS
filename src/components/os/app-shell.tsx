@@ -30,6 +30,7 @@ import {
   Sparkles,
   Target,
   Users,
+  Workflow,
 } from "lucide-react";
 import { deriveBrandTokens, tokensToStyle, type BrandTokens } from "@/lib/domain/brand";
 import { signOut } from "@/lib/actions/auth";
@@ -45,6 +46,8 @@ type ShellCompany = {
   brandColor: string;
   role: string;
   isDemo: boolean;
+  /** claims_services companies get the Revenue Engine in place of Revenue Intelligence */
+  businessKind?: "recurring_software" | "claims_services";
   sector: string | null;
   branding: { primary: string | null; secondary: string | null; accent: string | null; logoUrl: string | null };
 };
@@ -57,7 +60,7 @@ export interface ShellViewer {
   companies: ShellCompany[];
 }
 
-type NavItem = { href: string; label: string; icon: typeof Target; exact?: boolean };
+type NavItem = { href: string; label: string; icon: typeof Target; exact?: boolean; kinds?: Array<NonNullable<ShellCompany["businessKind"]>> };
 const COMPANY_NAV: Array<{ label?: string; leadership?: boolean; items: NavItem[] }> = [
   { items: [{ href: "", label: "Blueprint", icon: LayoutDashboard, exact: true }] },
   {
@@ -84,7 +87,8 @@ const COMPANY_NAV: Array<{ label?: string; leadership?: boolean; items: NavItem[
     label: "Intelligence",
     leadership: true,
     items: [
-      { href: "/revenue", label: "Revenue Intelligence", icon: TrendingUp },
+      { href: "/revenue", label: "Revenue Intelligence", icon: TrendingUp, kinds: ["recurring_software"] },
+      { href: "/revenue-engine", label: "Revenue Engine", icon: Workflow, kinds: ["claims_services"] },
       { href: "/cost", label: "Cost Intelligence", icon: Receipt },
     ],
   },
@@ -174,7 +178,7 @@ function SidebarBody({ viewer, onNavigate }: { viewer: ShellViewer; onNavigate?:
           COMPANY_NAV.filter((g) => !g.leadership || ["omni", "ceo", "company_admin", "executive"].includes(current!.role)).map((group, gi) => (
             <div key={gi} className="space-y-0.5">
               {group.label && <p className="px-2 pb-1 text-[11px] font-medium text-muted-foreground">{group.label}</p>}
-              {group.items.map((item) => {
+              {group.items.filter((item) => !item.kinds || item.kinds.includes(current!.businessKind ?? "recurring_software")).map((item) => {
                 const href = `${base}${item.href}`;
                 const active =
                   item.href === "/agents"
@@ -260,7 +264,7 @@ export function AppShell({ viewer, children }: { viewer: ShellViewer; children: 
         {showDemo && (
           <div className="flex items-center justify-center gap-1.5 border-b bg-brand-subtle px-4 py-1 text-[11.5px] text-foreground/70">
             <FlaskConical className="size-3 text-brand-ink" />
-            Simulated data — fictional customers, people and figures until live read-only connections are approved.
+            Simulated data — fictional {current?.businessKind === "claims_services" ? "families, cases" : "customers"}, people and figures until live read-only connections are approved.
           </div>
         )}
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">{children}</main>

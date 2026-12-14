@@ -8,8 +8,9 @@ import { AGENTS, SPECIALISTS } from "../agents/registry";
 import type { AgentKey } from "../config/schema";
 import { loadBusiness } from "../data/business";
 import { latestKpis, refreshKpis } from "../metrics/kpis";
-import { detectCommercial, detectCost, detectExecution, detectIntegration, detectMa, detectRetention, detectRevenue, detectStrategyDrift, runtimeFailures, type Observation } from "../agents/detectors";
+import { detectAll, type Observation } from "../agents/detectors";
 import { TOOL_MAP } from "../agents/tools";
+import { labelNewCalls } from "../agents/labeller";
 import { checkFinding } from "../agents/grounding";
 import { validatePlaybook, type Passage } from "../agents/playbook";
 import { measure, verdict, ExpectedOutcome, type MeasureExtra } from "../agents/measures";
@@ -88,15 +89,27 @@ async function commission(c: StepContext, invId: string, agent: AgentKey, questi
 }
 
 // ===================================================================================== monitor
+/** Label new call transcripts against the active script for their call type (as os_agent).
+ *  Rules labelling is free; a model labeller is budget-gated against the Conversion agent. */
+async function labelCalls(c: StepContext) {
+  const [has] = await q<{ n: number }>(c.db, "select count(*)::int n from call_scripts where active");
+  if (!has?.n) return;
+  let allowed: boolean | null = null;
+  const r = await labelNewCalls(c.db, {
+    reasoner: c.reasoner, today: c.today,
+    canSpend: async () => (allowed ??= (await budgetCheck(c, "conversion")) === null),
+    onUsage: (u) => recordUsage(c, "conversion", u),
+  });
+  if (r.labelled) await event(c, "label", `Labelled ${r.labelled} call${r.labelled === 1 ? "" : "s"} against the active script${r.remaining ? ` (${r.remaining} still to label)` : ""}`, { byLabeller: r.byLabeller, remaining: r.remaining }, null, "conversion");
+}
+
 const monitor: Step = async (c) => {
+  await labelCalls(c);
   const b = await loadBusiness(c.db, c.today);
   const kpis = await refreshKpis(c.db, c.today, b);
   const playbooks = await q<{ acquisition_id: string; status: string }>(c.db, "select acquisition_id, status from integration_playbooks");
   const failed = await q<{ id: string; kind: string; agent: string; last_error: string | null }>(c.db, "select id, kind, agent, last_error from runs where status = 'failed' and updated_at > $1", [addDays(c.now, -7)]);
-  const obs: Observation[] = [
-    ...detectRevenue(b), ...detectRetention(b), ...detectCost(b), ...detectExecution(b), ...detectCommercial(b),
-    ...detectIntegration(b, playbooks), ...detectMa(b), ...(await detectStrategyDrift(b, kpis)), ...runtimeFailures(failed),
-  ];
+  const obs: Observation[] = await detectAll(b, { playbooks, kpis, failed });
   // Only put an observation in front of the Principal if it is new information: not already under
   // investigation, and not recently ignored at the same or lower severity.
   const fresh: (Observation & { id: string })[] = [];
@@ -416,7 +429,9 @@ async function settle(c: StepContext, invId: string) {
   const after = await q<{ status: string; review_at: Date | null }>(c.db, "select status, review_at from interventions where investigation_id = $1", [invId]);
   const awaiting = await one<{ n: number }>(c.db, "select count(*)::int n from agent_actions where investigation_id = $1 and status = 'awaiting_approval'", [invId]);
   const live = after.filter((x) => ["active", "awaiting_approval", "planned"].includes(x.status));
-  const nextReview = live.map((x) => x.review_at).filter(Boolean).map((d) => new Date(d!)).sort((a, b) => a.getTime() - b.getTime())[0];
+  // an intervention waiting on approval whose review date has passed must not make the case due on
+  // every tick: only active interventions are measured, so only their review dates count
+  const nextReview = after.filter((x) => x.status === "active").map((x) => x.review_at).filter(Boolean).map((d) => new Date(d!)).sort((a, b) => a.getTime() - b.getTime())[0];
   const checkpoint = addDays(c.now, 7);
   const status = awaiting!.n > 0 ? "awaiting_approval" : live.length ? "monitoring" : after.length ? "monitoring" : "deciding";
   await q(c.db, "update investigations set status = $2, next_review_at = $3, updated_at = now() where id = $1 and status not in ('resolved','dismissed','escalated')",

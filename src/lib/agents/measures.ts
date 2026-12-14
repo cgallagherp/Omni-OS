@@ -7,6 +7,9 @@ import { segmentOf } from "../data/business";
 import { arrAt } from "../metrics/revenue";
 import { integrationHealth, milestoneHealth, pipelineCoverage } from "../metrics/operating";
 import { QUARTERLY_NEW_ARR_TARGET_PENCE, riskScores } from "../metrics/kpis";
+import { complaintsCompare, funnelCompare, overdueConcentration, stepCoverage } from "./claims-analysis";
+import { addMonthsIso, attachRate, channelPerformance, daysBetween } from "../metrics/claims";
+import { enquiriesAsOf, stagesAsOf } from "../metrics/claims-kpis";
 
 export const MeasureSpec = z.discriminatedUnion("measure", [
   z.object({ measure: z.literal("arr_segment"), segment: z.string() }),
@@ -20,6 +23,14 @@ export const MeasureSpec = z.discriminatedUnion("measure", [
   z.object({ measure: z.literal("ma_stale_targets") }),
   z.object({ measure: z.literal("plan_kpi_gap"), itemId: z.string() }),
   z.object({ measure: z.literal("failed_runs") }),
+  // claims services (all evaluated on the last closed month, or the latest mature cohort)
+  z.object({ measure: z.literal("channel_cost_per_enquiry"), channel: z.string() }),
+  z.object({ measure: z.literal("landing_page_form_rate"), page: z.string() }),
+  z.object({ measure: z.literal("script_step_coverage"), callType: z.string(), steps: z.array(z.string()).min(1) }),
+  z.object({ measure: z.literal("enquiry_to_signed") }),
+  z.object({ measure: z.literal("attach_rate"), base: z.string(), next: z.string(), withinDays: z.number().int().min(14).max(120).default(45) }),
+  z.object({ measure: z.literal("stage_overdue"), stage: z.string(), regions: z.array(z.string()).default([]) }),
+  z.object({ measure: z.literal("complaints_per_100") }),
 ]);
 export type MeasureSpec = z.infer<typeof MeasureSpec>;
 
@@ -59,6 +70,29 @@ export function measure(spec: MeasureSpec, b: Business, extra: MeasureExtra = {}
       return Math.max(0, rank[k.status] - planRank[item.status]);
     }
     case "failed_runs": return extra.failedRuns ?? null;
+    case "channel_cost_per_enquiry": {
+      const [c] = channelPerformance(b.claims.web, b.claims.spend, enquiriesAsOf(b).filter((e) => e.channel === spec.channel), b.lastMonth, b.lastMonth).filter((x) => x.channel === spec.channel);
+      return c?.costPerEnquiryPence ?? null;
+    }
+    case "landing_page_form_rate": {
+      const rows = b.claims.web.filter((w) => w.month === b.lastMonth && w.landing_page === spec.page);
+      const sessions = rows.reduce((n, w) => n + w.sessions, 0);
+      return sessions >= b.thresholds.minSample ? Math.round((1000 * rows.reduce((n, w) => n + w.enquiry_forms, 0)) / sessions) / 10 : null;
+    }
+    case "script_step_coverage": return stepCoverage(b, spec.callType, spec.steps);
+    case "enquiry_to_signed": { const f = funnelCompare(b); return f.latest.enquiries >= b.thresholds.minSample ? f.latest.signedPct : null; }
+    case "attach_rate": {
+      let to = b.lastMonth;
+      while (daysBetween(addMonthsIso(to, 1), b.today) < spec.withinDays) to = addMonthsIso(to, -1);
+      const r = attachRate(stagesAsOf(b), spec.base, spec.next, addMonthsIso(to, -1), to, spec.withinDays);
+      return r.n >= b.thresholds.minSample ? r.pct : null;
+    }
+    case "stage_overdue": {
+      const s = overdueConcentration(b).find((x) => x.stage === spec.stage);
+      if (!s) return null;
+      return spec.regions.length ? s.byRegion.filter((g) => spec.regions.includes(g.group)).reduce((n, g) => n + g.overdue, 0) : s.overdue;
+    }
+    case "complaints_per_100": return complaintsCompare(b, 1, 1).latest.per100;
     case "ma_stale_targets": return b.maTargets.filter((t) => !["rejected", "acquired"].includes(t.stage) && t.last_activity_at && (new Date(b.today).getTime() - new Date(t.last_activity_at).getTime()) / 86_400_000 > b.thresholds.maStaleDays).length;
   }
 }

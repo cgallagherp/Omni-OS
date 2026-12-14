@@ -219,7 +219,8 @@ export function SourceModeSelect({ sourceKey, mode, canLiveWrite, disabled, labe
       disabled={disabled || q.pending}
       className="h-7 w-36 text-xs"
       onChange={(e) => {
-        const m = e.target.value as "live_write";
+        const m = e.target.value as "disabled" | "simulated" | "read_only" | "live_write";
+        if (m === "read_only" && !confirm("Approve live read-only access? Connectors will read the real system and replace simulated data for this source. Your approval is recorded. (Credentials and the request flow are in Settings → Data sources.)")) return;
         if (m === "live_write" && !confirm("Grant live write access? Approved actions may then be queued for this system. Your approval is recorded.")) return;
         q.run(() => setSourceMode(sourceKey, m));
       }}
