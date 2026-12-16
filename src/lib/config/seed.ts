@@ -24,6 +24,14 @@ export function loadConfig(file = process.env.OS_COMPANY_CONFIG ?? "config/infos
   return c;
 }
 
+/** A North Star objective target in its KPI's unit (ARR and £ KPIs in £m, percentages, days). */
+function objectiveTarget(o: { kpi: string; target: number }, unit: string | undefined) {
+  if (o.kpi === "arr" || unit === "gbp") return o.target >= 1e6 ? `£${(o.target / 1e6).toFixed(0)}m` : `£${o.target.toLocaleString("en-GB")}`;
+  if (unit === "days") return `${o.target} days`;
+  if (unit === "count" || unit === "ratio") return String(o.target);
+  return `${o.target}%`;
+}
+
 const UNIT: Record<string, string> = { gbp: "currency", pct: "percent", count: "number", ratio: "ratio", days: "days" };
 const CATEGORY: Record<string, string> = { revenue: "financial", cost: "financial", retention: "customer", commercial: "commercial", execution: "operational", integration: "operational", ma: "commercial", strategy: "operational", people: "people" };
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "company";
@@ -71,7 +79,7 @@ export async function seedCompany(db: pg.ClientBase, c: CompanyConfig, today = n
     await db.query(
       `insert into north_stars(vision, mission, values, target_end_state, financial_ambition, strategic_positioning, market_opportunity, strategic_value, assumptions, target_year, target_revenue, baseline_revenue)
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-      [ns.vision, ns.mission, JSON.stringify(ns.values), ns.destination, ns.financialObjectives.map((o) => `${o.label}: ${o.kpi === "arr" ? `£${(o.target / 1e6).toFixed(0)}m` : `${o.target}%`} by ${o.by.slice(0, 4)}`).join(" · "),
+      [ns.vision, ns.mission, JSON.stringify(ns.values), ns.destination, ns.financialObjectives.map((o) => `${o.label}: ${objectiveTarget(o, c.kpis.find((k) => k.key === o.kpi)?.unit)} by ${o.by.slice(0, 4)}`).join(" · "),
        ns.strategicPositioning ?? ns.operatingModel, ns.marketOpportunity ?? "", ns.strategicValue ?? "", JSON.stringify(ns.assumptions),
        ns.targetYear ?? Number(ns.horizon.match(/(\d{2})\D*$/)?.[1] ? "20" + ns.horizon.match(/(\d{2})\D*$/)![1] : today.getUTCFullYear() + 3),
        ns.targetRevenue ?? ns.financialObjectives.find((o) => o.kpi === "arr")?.target ?? null, ns.baselineRevenue ?? null]);

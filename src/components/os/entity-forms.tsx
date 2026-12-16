@@ -183,7 +183,7 @@ export function IssueDialog({ trigger, action, crew, priorities, metrics, goals 
           {defaults.raised_in_meeting_id && <input type="hidden" name="raised_in_meeting_id" value={defaults.raised_in_meeting_id} />}
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="escalated" defaultChecked={defaults.escalated} className="size-4 rounded border-input accent-brand" />
-            Escalate to the Omni operating team
+            Escalate to the Board
           </label>
         </>
       )}

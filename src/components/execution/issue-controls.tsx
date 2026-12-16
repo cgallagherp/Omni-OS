@@ -15,7 +15,7 @@ export function IssueControls({ companyId, id, status, escalated }: { companyId:
         </Button>
       )}
       <Button variant="outline" size="sm" disabled={q.pending || status === "resolved"} onClick={() => q.run(() => setIssueEscalation(companyId, id, !escalated))}>
-        <Flag /> {escalated ? "Withdraw escalation" : "Escalate to Omni"}
+        <Flag /> {escalated ? "Withdraw escalation" : "Escalate to the Board"}
       </Button>
       {status === "resolved" ? (
         <Button variant="outline" size="sm" disabled={q.pending} onClick={() => q.run(() => reopenIssue(companyId, id))}>

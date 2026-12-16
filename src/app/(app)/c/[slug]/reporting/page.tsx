@@ -38,7 +38,7 @@ export default async function ReportingPage({ params }: { params: Promise<{ slug
           <Mail className="size-4 text-muted-foreground" />
           <span className="flex-1">
             The Monday KPI scorecard is separate
-            <span className="block text-xs text-muted-foreground">Weekly · CEO → Omni</span>
+            <span className="block text-xs text-muted-foreground">Weekly · CEO → leadership and Board</span>
           </span>
           <ArrowRight className="size-3.5 text-muted-foreground" />
         </Link>

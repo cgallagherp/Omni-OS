@@ -24,13 +24,16 @@ export default async function IntegrationsPage({ params }: { params: Promise<{ s
   const drafts = sum((r) => r.drafts.length);
   const target = sum((r) => r.totals.target);
   const verified = sum((r) => r.totals.verified);
+  // The bolt-on pipeline (M&A agent and management): targets move to integration only once a deal completes.
+  const { data: targets } = await ctx.supabase.from("ma_targets").select("id, name, sector, stage, owner_id, last_activity_at").order("last_activity_at", { ascending: false });
+  const pipeline = (targets ?? []).filter((t) => t.stage !== "acquired" && t.stage !== "rejected");
 
   return (
     <div className="space-y-5">
       <PageHeader
         eyebrow="Integrations"
         title="M&A integration"
-        description="Integration plans drafted by the M&A Integration Agent from each acquisition's documents and approved by management. Progress counts only items whose completion criteria are verified; synergies count verified actuals only."
+        description="Integration plans drafted from each acquisition's documents (by the M&A Integration Agent where it is enabled) and approved by management. Progress counts only items whose completion criteria are verified; synergies count verified actuals only."
         actions={<Button asChild variant="outline" size="sm"><Link href={`${base}/documents`}><FileStack /> Acquisition documents</Link></Button>}
       />
 
@@ -71,8 +74,27 @@ export default async function IntegrationsPage({ params }: { params: Promise<{ s
             </table>
           </div>
         ) : (
-          <div className="p-4"><EmptyState title="No acquisitions in integration" description="Acquisitions handed over from the M&A pipeline appear here; the M&A Integration Agent drafts each plan from its documents." /></div>
+          <div className="p-4"><EmptyState title="No acquisitions in integration" description="No bolt-on has completed yet. When a deal completes, the acquisition appears here with its integration plan, drafted from its documents and approved by management." /></div>
         )}
+      </Card>
+
+      <Card data-testid="ma-pipeline">
+        <CardHeader className="flex-row items-center justify-between">
+          <CardTitle>Bolt-on pipeline</CardTitle>
+          <span className="text-xs text-muted-foreground">{pipeline.length} target{pipeline.length === 1 ? "" : "s"} before completion</span>
+        </CardHeader>
+        <ul className="divide-y border-t text-[13px]">
+          {pipeline.map((t) => (
+            <li key={t.id} className="flex flex-col gap-0.5 px-4 py-2.5 sm:flex-row sm:items-center sm:gap-3">
+              <span className="flex-1 font-medium">{t.name}</span>
+              <span className="text-xs text-muted-foreground sm:w-64">{t.sector ?? "—"}</span>
+              <Badge variant="outline">{String(t.stage).replace(/_/g, " ")}</Badge>
+              <span className="text-xs text-muted-foreground tabular-nums sm:w-36 sm:text-right">{t.last_activity_at ? `Last activity ${formatDate(t.last_activity_at, { year: false })}` : "No activity recorded"}</span>
+              <Owner person={t.owner_id ? home.crew.get(t.owner_id) : undefined} />
+            </li>
+          ))}
+          {!pipeline.length && <li className="px-4 py-3 text-muted-foreground">No targets in the pipeline.</li>}
+        </ul>
       </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -91,7 +113,7 @@ export default async function IntegrationsPage({ params }: { params: Promise<{ s
                 <PlaybookStatus status={p.status} />
               </li>
             ))}
-            {!home.playbooks.length && <li className="px-4 py-3 text-muted-foreground">No playbooks yet. The M&A Integration Agent drafts one when an acquisition has documents and no approved plan.</li>}
+            {!home.playbooks.length && <li className="px-4 py-3 text-muted-foreground">No playbooks yet. A playbook is drafted when an acquisition has documents and no approved plan.</li>}
           </ul>
         </Card>
         <Card>

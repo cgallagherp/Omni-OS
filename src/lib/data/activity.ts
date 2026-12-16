@@ -28,7 +28,7 @@ const FIELD_LABEL: Record<string, string> = {
   target: "Period target",
   priority: "Priority",
   resolution: "Resolution",
-  escalated: "Escalated to Omni",
+  escalated: "Escalated to the Board",
   annual_goal_id: "12-month objective",
   winning_move_id: "Three-Year Outcome",
   quarter_id: "Quarter",

@@ -188,7 +188,7 @@ export default async function MissionControlPage({ params }: { params: Promise<{
             <Row key={i.id} href={`${base}/execution/issue/${i.id}`}>
               <span className={cn("size-1.5 shrink-0 rounded-full", i.priority === "critical" ? "bg-off" : i.priority === "high" ? "bg-risk" : "bg-none")} aria-hidden />
               <span className="min-w-0 flex-1 truncate">{i.title}</span>
-              {i.escalated && <Badge variant="brand">Omni</Badge>}
+              {i.escalated && <Badge variant="brand">Board</Badge>}
             </Row>
           ))}
           {!s.openIssues.length && <Empty>No open issues.</Empty>}

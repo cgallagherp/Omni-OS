@@ -6,6 +6,7 @@
 // It never reseeds a database that already has a company, and never overwrites an existing
 // user's password, so redeploys keep whatever people have done in the app.
 import "./env";
+import { loadDemoActivity } from "../simulation/compass/activity";
 import crypto from "node:crypto";
 import { closePools, one, pool, q } from "../src/lib/db";
 import { hashPassword } from "../src/lib/auth/password";
@@ -33,6 +34,15 @@ async function upgradeDemo() {
     console.log("[setup] demonstration data incomplete (an earlier setup was interrupted): loading it now");
     process.env.OS_SEED_ALLOW_REMOTE = "true";
     await loadDemoData(config, await personIdsFromDb(config));
+  } else if (claims) {
+    // Management activity (meetings, issues, actions, scorecards, reports) added after first deploy; idempotent.
+    const c = await owner.connect();
+    try {
+      await c.query("begin");
+      await loadDemoActivity(c, await personIdsFromDb(config));
+      await c.query("commit");
+    } catch (e) { await c.query("rollback").catch(() => {}); throw e; } finally { c.release(); }
+    console.log("[setup] demonstration management activity checked");
   }
   if (config.businessModel.kind !== "recurring_software") return; // later additions below are Infoshare+ only
   for (const [i, k] of config.kpis.entries()) {

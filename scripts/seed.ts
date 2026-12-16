@@ -5,6 +5,7 @@ import { pool, connectionString, closePools } from "../src/lib/db";
 import { loadConfig, seedCompany } from "../src/lib/config/seed";
 import * as infoshareSim from "../simulation/infoshare/generate";
 import * as compassSim from "../simulation/compass/generate";
+import { loadDemoActivity } from "../simulation/compass/activity";
 import type { CompanyConfig } from "../src/lib/config/schema";
 import { hashPassword } from "../src/lib/auth/password";
 import { backfillKpiHistory, refreshKpis } from "../src/lib/metrics/kpis";
@@ -110,6 +111,15 @@ export async function loadDemoData(config: CompanyConfig, personId: Map<string, 
   await refreshKpis(pool("agent"), day, b);
   await backfillKpiHistory(pool("agent"), b, 13);
   log("KPIs calculated");
+  if (claims) {
+    const c = await owner.connect();
+    try {
+      await c.query("begin");
+      await loadDemoActivity(c, personId, { today });
+      await c.query("commit");
+    } catch (e) { await c.query("rollback").catch(() => {}); throw e; } finally { c.release(); }
+    log("management activity loaded");
+  }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

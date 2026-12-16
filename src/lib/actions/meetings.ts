@@ -54,13 +54,13 @@ export async function scheduleMeeting(companyId: string, fd: FormData): Promise<
 async function generateAgenda(ctx: CompanyContext, meetingId: string, type: MeetingKind) {
   const snap = await loadCompanySnapshot(ctx.supabase, ctx.company.companyId);
   if (!snap) throw new ActionError("Company not found");
-  const { data: prior, error } = await ctx.supabase
-    .from("meeting_agenda_items")
-    .select("entity_id, meetings!inner(status)")
-    .eq("company_id", ctx.company.companyId)
-    .neq("meeting_id", meetingId)
-    .eq("meetings.status", "completed")
-    .not("entity_id", "is", null);
+  // Embedded selects are not supported by the data client: find completed meetings first.
+  const { data: done, error: e0 } = await ctx.supabase.from("meetings").select("id").eq("company_id", ctx.company.companyId).eq("status", "completed").neq("id", meetingId);
+  dbError(e0);
+  const doneIds = (done ?? []).map((m) => m.id);
+  const { data: prior, error } = doneIds.length
+    ? await ctx.supabase.from("meeting_agenda_items").select("entity_id").eq("company_id", ctx.company.companyId).in("meeting_id", doneIds).not("entity_id", "is", null)
+    : { data: [] as Array<{ entity_id: string | null }>, error: null };
   dbError(error);
   const items = buildAgenda({
     meetingType: type,

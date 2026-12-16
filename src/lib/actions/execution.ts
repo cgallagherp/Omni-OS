@@ -86,7 +86,7 @@ export async function setIssueEscalation(companyId: string, id: string, escalate
     const ctx = await requireCompanyPermission(companyId, "write");
     await updateScoped(ctx, "issues", id, { escalated: escalated });
     revalidateCompany(ctx);
-    return { ok: true, message: escalated ? "Escalated to Omni" : "Escalation withdrawn" };
+    return { ok: true, message: escalated ? "Escalated to the Board" : "Escalation withdrawn" };
   });
 }
 

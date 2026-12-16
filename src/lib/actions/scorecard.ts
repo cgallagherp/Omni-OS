@@ -8,7 +8,7 @@ import { deliverEmail } from "@/lib/email";
 import { revalidateCompany } from "./common";
 import { ActionError, dbError, run, type ActionResult } from "./result";
 
-/** Omni team members of the company: the authorised recipients of the Monday scorecard. */
+/** The company's leadership and Board users: the authorised recipients of the Monday scorecard. */
 async function omniRecipients(ctx: Awaited<ReturnType<typeof requireCompanyPermission>>) {
   const { data, error } = await ctx.supabase
     .from("users")
@@ -75,7 +75,7 @@ export async function approveWeeklyScorecard(companyId: string, fd: FormData): P
     });
     dbError(e2);
     revalidateCompany(ctx);
-    const where = `${recipients.length} Omni recipient${recipients.length === 1 ? "" : "s"}`;
+    const where = `${recipients.length} recipient${recipients.length === 1 ? "" : "s"}`;
     return {
       ok: true,
       message:

@@ -50,7 +50,7 @@ export function attentionThisWeek(i: AttentionInput): AttentionSummary {
     else if (r.status === "not_reported") items.push({ kind: "kpi", severity: "risk", title: r.kpi, detail: `Not reported — ${r.period}`, href: `/scoreboard/${r.metricId}` });
   }
   if (!i.scorecardApproved && i.scorecard.length)
-    items.push({ kind: "scorecard", severity: "risk", title: "Monday scorecard not yet approved", detail: "The CEO approves the scorecard before it goes to Omni.", href: "/weekly-scorecard" });
+    items.push({ kind: "scorecard", severity: "risk", title: "Monday scorecard not yet approved", detail: "The CEO approves the scorecard before it goes to leadership and the Board.", href: "/weekly-scorecard" });
 
   for (const p of i.priorities) {
     if (p.status === "off_track" || p.status === "at_risk")
@@ -58,7 +58,7 @@ export function attentionThisWeek(i: AttentionInput): AttentionSummary {
   }
   for (const x of i.openIssues) {
     if (x.priority === "critical" || x.escalated)
-      items.push({ kind: "issue", severity: x.priority === "critical" ? "off" : "risk", title: x.title, detail: x.escalated ? "Issue escalated to Omni" : "Critical issue", href: `/execution/issue/${x.id}`, ownerId: x.owner_id });
+      items.push({ kind: "issue", severity: x.priority === "critical" ? "off" : "risk", title: x.title, detail: x.escalated ? "Issue escalated to the Board" : "Critical issue", href: `/execution/issue/${x.id}`, ownerId: x.owner_id });
   }
   for (const a of i.overdueActions)
     items.push({ kind: "action", severity: "off", title: a.title, detail: `Action overdue by ${daysBetween(a.due_date ?? i.today, i.today)} days`, href: "/execution?view=actions&filter=overdue", ownerId: a.owner_id });
