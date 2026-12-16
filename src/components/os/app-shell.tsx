@@ -76,20 +76,22 @@ const COMPANY_NAV: Array<{ label?: string; leadership?: boolean; items: NavItem[
     ],
   },
   {
+    label: "Intelligence",
+    leadership: true,
+    items: [
+      { href: "/agents", label: "Agent Control Centre", icon: Bot, exact: false },
+      { href: "/agents/approvals", label: "Approvals", icon: ShieldCheck },
+      { href: "/revenue", label: "Revenue Intelligence", icon: TrendingUp, kinds: ["recurring_software"] },
+      { href: "/revenue-engine", label: "Revenue Engine", icon: Workflow, kinds: ["claims_services"] },
+      { href: "/cost", label: "Cost Intelligence", icon: Receipt },
+    ],
+  },
+  {
     label: "Pillars",
     items: [
       { href: "/north-star", label: "North Star", icon: Compass },
       { href: "/flight-plan", label: "Flight Plan", icon: MapIcon },
       { href: "/crew", label: "Crew", icon: Users },
-    ],
-  },
-  {
-    label: "Intelligence",
-    leadership: true,
-    items: [
-      { href: "/revenue", label: "Revenue Intelligence", icon: TrendingUp, kinds: ["recurring_software"] },
-      { href: "/revenue-engine", label: "Revenue Engine", icon: Workflow, kinds: ["claims_services"] },
-      { href: "/cost", label: "Cost Intelligence", icon: Receipt },
     ],
   },
   {
@@ -105,14 +107,6 @@ const COMPANY_NAV: Array<{ label?: string; leadership?: boolean; items: NavItem[
     label: "M&A",
     leadership: true,
     items: [{ href: "/integrations", label: "Integrations", icon: Combine }],
-  },
-  {
-    label: "Agents",
-    leadership: true,
-    items: [
-      { href: "/agents", label: "Agent Control Centre", icon: Bot, exact: false },
-      { href: "/agents/approvals", label: "Approvals", icon: ShieldCheck },
-    ],
   },
   { items: [{ href: "/assistant", label: "Assistant", icon: Sparkles }] },
 ];
