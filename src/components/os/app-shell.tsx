@@ -64,23 +64,23 @@ type NavItem = { href: string; label: string; icon: typeof Target; exact?: boole
 const COMPANY_NAV: Array<{ label?: string; leadership?: boolean; items: NavItem[] }> = [
   { items: [{ href: "", label: "Blueprint", icon: LayoutDashboard, exact: true }] },
   {
-    label: "Pillars",
-    items: [
-      { href: "/north-star", label: "North Star", icon: Compass },
-      { href: "/flight-plan", label: "Flight Plan", icon: MapIcon },
-      { href: "/crew", label: "Crew", icon: Users },
-      { href: "/mission-control", label: "Mission Control", icon: Gauge, exact: true },
-    ],
-  },
-  {
     label: "Mission Control",
     items: [
+      { href: "/mission-control", label: "Overview", icon: Gauge, exact: true },
       { href: "/weekly-scorecard", label: "Monday scorecard", icon: Mail },
       { href: "/scoreboard", label: "KPIs", icon: BarChart3 },
       { href: "/meetings", label: "Meetings & Rhythm", icon: CalendarClock },
       { href: "/execution", label: "Issues & Actions", icon: ListChecks },
       { href: "/reporting", label: "Reporting", icon: FileText },
       { href: "/inbox", label: "Agent requests", icon: Inbox },
+    ],
+  },
+  {
+    label: "Pillars",
+    items: [
+      { href: "/north-star", label: "North Star", icon: Compass },
+      { href: "/flight-plan", label: "Flight Plan", icon: MapIcon },
+      { href: "/crew", label: "Crew", icon: Users },
     ],
   },
   {

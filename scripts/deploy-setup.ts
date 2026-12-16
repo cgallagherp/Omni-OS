@@ -12,7 +12,7 @@ import { hashPassword } from "../src/lib/auth/password";
 import { migrate } from "./migrate";
 import { loadConfig } from "../src/lib/config/seed";
 import { buildFinance } from "../simulation/infoshare/generate";
-import { demoUsers } from "./seed";
+import { demoUsers, loadDemoData, personIdsFromDb } from "./seed";
 import { addMonths } from "../src/lib/metrics/revenue";
 import { loadBusiness } from "../src/lib/data/business";
 import { backfillKpiHistory, refreshKpis } from "../src/lib/metrics/kpis";
@@ -27,6 +27,13 @@ async function upgradeDemo() {
   const demo = await one<{ is_demo: boolean }>(owner, "select is_demo from os.companies limit 1");
   if (!demo?.is_demo) return;
   const config = loadConfig();
+  // Finish a demonstration setup that was interrupted part-way (each step skips what exists).
+  const claims = config.businessModel.kind === "claims_services";
+  if (!(await one(owner, claims ? "select 1 from os.enquiries limit 1" : "select 1 from os.arr_monthly limit 1"))) {
+    console.log("[setup] demonstration data incomplete (an earlier setup was interrupted): loading it now");
+    process.env.OS_SEED_ALLOW_REMOTE = "true";
+    await loadDemoData(config, await personIdsFromDb(config));
+  }
   if (config.businessModel.kind !== "recurring_software") return; // later additions below are Infoshare+ only
   for (const [i, k] of config.kpis.entries()) {
     if (!k.comparable || (await one(owner, "select 1 from os.metrics where key = $1", [k.key]))) continue;
@@ -107,6 +114,15 @@ async function main() {
     }
   }
   await upgradeDemo();
+  // Shared-password demonstration accounts never stay active on a deployed instance (also covers
+  // an earlier setup interrupted before it switched them off).
+  if ((await one<{ is_demo: boolean }>(owner, "select is_demo from os.companies limit 1"))?.is_demo) {
+    const demo = demoUsers(loadConfig()).map(([e]) => e).filter((e) => e.toLowerCase() !== (email ?? "").toLowerCase());
+    const off = await q(owner, "update os.users set active = false, password_hash = $1 where active and email = any($2::text[]) returning email",
+      [hashPassword(crypto.randomBytes(32).toString("base64url")), demo]);
+    await q(owner, "delete from os.sessions where user_id in (select id from os.users where not active)");
+    if (off.length) console.log(`[setup] disabled ${off.length} demonstration accounts`);
+  }
   console.log(`[setup] ${company.name}: migrations up to date`);
 }
 

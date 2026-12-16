@@ -35,9 +35,10 @@ export async function seed({ simulate = true, today }: { simulate?: boolean; tod
   }
   const config = loadConfig();
   const owner = await pool("owner").connect();
+  let personId = new Map<string, string>();
   try {
     await owner.query("begin");
-    const { personId } = await seedCompany(owner, config);
+    ({ personId } = await seedCompany(owner, config));
     if (simulate) {
       for (const [email, role, person] of demoUsers(config)) {
         const name = person
@@ -49,28 +50,66 @@ export async function seed({ simulate = true, today }: { simulate?: boolean; tod
       }
     }
     await owner.query("commit");
-    if (simulate) {
-      const sync = await pool("sync").connect();
-      try {
-        await sync.query("begin");
-        await simulationFor(config).loadSimulation(sync, personId, { today });
-        await sync.query("commit");
-      } finally { sync.release(); }
-      await owner.query("begin");
-      await simulationFor(config).loadSimulationRecords(owner, personId);
-      await owner.query("commit");
-      if (config.revenueEngine) await compassSim.labelSimulatedCalls(pool("agent"), config.revenueEngine.objections);
-    }
   } catch (e) {
     await owner.query("rollback").catch(() => {});
     throw e;
   } finally {
     owner.release();
   }
+  if (simulate) await loadDemoData(config, personId, today);
+  else {
+    const day = today ?? new Date().toISOString().slice(0, 10);
+    const b = await loadBusiness(pool("agent"), day);
+    await refreshKpis(pool("agent"), day, b);
+  }
+}
+
+/** Config person key → crew member id, for an existing database (email first, then title). */
+export async function personIdsFromDb(config: CompanyConfig) {
+  const rows = (await pool("owner").query("select id, lower(email) email, title from crew_members order by sort_order")).rows as { id: string; email: string | null; title: string | null }[];
+  const personId = new Map<string, string>();
+  for (const p of config.people) {
+    const hit = rows.find((r) => r.email === p.email.toLowerCase()) ?? rows.find((r) => r.title === p.title);
+    if (hit) personId.set(p.key, hit.id);
+  }
+  return personId;
+}
+
+/**
+ * Loads the simulated demonstration data, step by step, skipping any step whose data is already
+ * there. Safe to re-run: a setup interrupted part-way (e.g. a host restart) completes on the next run.
+ */
+export async function loadDemoData(config: CompanyConfig, personId: Map<string, string>, today?: string) {
+  const log = (m: string) => console.log(`[seed] ${m}`);
+  const owner = pool("owner");
+  const has = async (sql: string) => ((await owner.query(sql)).rowCount ?? 0) > 0;
+  const claims = config.businessModel.kind === "claims_services";
+  if (!(await has(claims ? "select 1 from os.enquiries limit 1" : "select 1 from os.arr_monthly limit 1"))) {
+    log("loading simulated governed data…");
+    const sync = await pool("sync").connect();
+    try {
+      await sync.query("begin");
+      await simulationFor(config).loadSimulation(sync, personId, { today });
+      await sync.query("commit");
+    } catch (e) { await sync.query("rollback").catch(() => {}); throw e; } finally { sync.release(); }
+    log("governed data loaded");
+  }
+  if (!(await has("select 1 from os.ma_targets limit 1"))) {
+    const c = await owner.connect();
+    try {
+      await c.query("begin");
+      await c.query("select set_config('os.actor', 'setup', true)");
+      await simulationFor(config).loadSimulationRecords(c, personId);
+      await c.query("commit");
+    } catch (e) { await c.query("rollback").catch(() => {}); throw e; } finally { c.release(); }
+    log("management records loaded");
+  }
+  if (config.revenueEngine) { await compassSim.labelSimulatedCalls(pool("agent"), config.revenueEngine.objections); log("calls labelled"); }
   const day = today ?? new Date().toISOString().slice(0, 10);
   const b = await loadBusiness(pool("agent"), day);
   await refreshKpis(pool("agent"), day, b);
   await backfillKpiHistory(pool("agent"), b, 13);
+  log("KPIs calculated");
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
